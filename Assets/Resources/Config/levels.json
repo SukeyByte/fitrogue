@@ -1,0 +1,43 @@
+{
+  "levels": [
+    {
+      "id": "grassland",
+      "name": "翡翠草原",
+      "theme": "grassland",
+      "groundColor": "#4CAF50",
+      "groundColorAlt": "#388E3C",
+      "decorationColors": ["#FFEB3B", "#FFF9C4", "#795548"],
+      "enemyTypes": ["slime", "mushroom", "grass_sprite"],
+      "bossType": "tree_king",
+      "difficultyMultiplier": 1.0,
+      "mapWidth": 40,
+      "mapHeight": 30
+    },
+    {
+      "id": "desert",
+      "name": "灼热沙漠",
+      "theme": "desert",
+      "groundColor": "#FFC107",
+      "groundColorAlt": "#FF8F00",
+      "decorationColors": ["#4CAF50", "#795548", "#FF6F00"],
+      "enemyTypes": ["sandworm", "scorpion", "mummy"],
+      "bossType": "desert_worm",
+      "difficultyMultiplier": 1.3,
+      "mapWidth": 45,
+      "mapHeight": 35
+    },
+    {
+      "id": "sky",
+      "name": "云端天际",
+      "theme": "sky",
+      "groundColor": "#E3F2FD",
+      "groundColorAlt": "#BBDEFB",
+      "decorationColors": ["#FFFFFF", "#FFD54F", "#F48FB1"],
+      "enemyTypes": ["bird", "cloud_monster", "thunder_spirit"],
+      "bossType": "storm_dragon",
+      "difficultyMultiplier": 1.6,
+      "mapWidth": 50,
+      "mapHeight": 40
+    }
+  ]
+}

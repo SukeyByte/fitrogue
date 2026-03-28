@@ -1,0 +1,177 @@
+{
+  "warmupPool": [
+    {
+      "id": "jumping_jack",
+      "name": "开合跳",
+      "nameEn": "Jumping Jack",
+      "exerciseType": "jumping_jack",
+      "tier": 0,
+      "baseDamage": 10,
+      "cooldown": 3,
+      "aoeRadius": 3,
+      "description": "简单有效的全身热身动作",
+      "spriteName": "skill_jumping_jack",
+      "excludedInjuries": [3]
+    },
+    {
+      "id": "high_knees",
+      "name": "高抬腿",
+      "nameEn": "High Knees",
+      "exerciseType": "high_knees",
+      "tier": 0,
+      "baseDamage": 12,
+      "cooldown": 3,
+      "aoeRadius": 3,
+      "description": "提升心率，快速移动",
+      "spriteName": "skill_high_knees",
+      "excludedInjuries": [1]
+    },
+    {
+      "id": "march_in_place",
+      "name": "原地踏步",
+      "nameEn": "March in Place",
+      "exerciseType": "march",
+      "tier": 0,
+      "baseDamage": 8,
+      "cooldown": 2,
+      "aoeRadius": 2,
+      "description": "轻松原地踏步，适合恢复",
+      "spriteName": "skill_march",
+      "excludedInjuries": []
+    },
+    {
+      "id": "arm_circles",
+      "name": "手臂画圈",
+      "nameEn": "Arm Circles",
+      "exerciseType": "arm_circles",
+      "tier": 0,
+      "baseDamage": 8,
+      "cooldown": 2,
+      "aoeRadius": 2,
+      "description": "活动肩关节，热身上半身",
+      "spriteName": "skill_arm_circles",
+      "excludedInjuries": [3, 4]
+    },
+    {
+      "id": "side_steps",
+      "name": "侧步走",
+      "nameEn": "Side Steps",
+      "exerciseType": "side_steps",
+      "tier": 0,
+      "baseDamage": 9,
+      "cooldown": 2,
+      "aoeRadius": 2.5,
+      "description": "左右移动，简单有效",
+      "spriteName": "skill_side_steps",
+      "excludedInjuries": [1]
+    }
+  ],
+  "standardPool": [
+    {
+      "id": "squat",
+      "name": "深蹲",
+      "nameEn": "Squat",
+      "exerciseType": "squat",
+      "tier": 1,
+      "baseDamage": 20,
+      "cooldown": 8,
+      "aoeRadius": 4,
+      "description": "经典下肢训练，强力攻击",
+      "spriteName": "skill_squat",
+      "excludedInjuries": [1, 2]
+    },
+    {
+      "id": "lunge",
+      "name": "弓步蹲",
+      "nameEn": "Lunge",
+      "exerciseType": "lunge",
+      "tier": 1,
+      "baseDamage": 22,
+      "cooldown": 8,
+      "aoeRadius": 4,
+      "description": "单腿前蹲，强化输出",
+      "spriteName": "skill_lunge",
+      "excludedInjuries": [1, 2]
+    },
+    {
+      "id": "pushup",
+      "name": "俯卧撑",
+      "nameEn": "Push-up",
+      "exerciseType": "pushup",
+      "tier": 1,
+      "baseDamage": 18,
+      "cooldown": 7,
+      "aoeRadius": 3.5,
+      "description": "上肢力量训练",
+      "spriteName": "skill_pushup",
+      "excludedInjuries": [3, 4]
+    },
+    {
+      "id": "situp",
+      "name": "仰卧起坐",
+      "nameEn": "Sit-up",
+      "exerciseType": "situp",
+      "tier": 1,
+      "baseDamage": 18,
+      "cooldown": 7,
+      "aoeRadius": 3.5,
+      "description": "核心力量训练",
+      "spriteName": "skill_situp",
+      "excludedInjuries": [2]
+    },
+    {
+      "id": "plank_tap",
+      "name": "平板支撑拍肩",
+      "nameEn": "Plank Tap",
+      "exerciseType": "plank_tap",
+      "tier": 1,
+      "baseDamage": 16,
+      "cooldown": 6,
+      "aoeRadius": 3,
+      "description": "核心稳定训练，持续输出",
+      "spriteName": "skill_plank_tap",
+      "excludedInjuries": [2, 3, 4]
+    }
+  ],
+  "ultimatePool": [
+    {
+      "id": "burpee",
+      "name": "波比跳",
+      "nameEn": "Burpee",
+      "exerciseType": "burpee",
+      "tier": 2,
+      "baseDamage": 40,
+      "cooldown": 20,
+      "aoeRadius": 6,
+      "description": "终极全身训练，毁灭性伤害！",
+      "spriteName": "skill_burpee",
+      "excludedInjuries": [1, 2, 3, 4]
+    },
+    {
+      "id": "jump_squat",
+      "name": "跳蹲",
+      "nameEn": "Jump Squat",
+      "exerciseType": "jump_squat",
+      "tier": 2,
+      "baseDamage": 35,
+      "cooldown": 18,
+      "aoeRadius": 5.5,
+      "description": "爆发力训练，大范围打击",
+      "spriteName": "skill_jump_squat",
+      "excludedInjuries": [1, 2]
+    },
+    {
+      "id": "mountain_climber",
+      "name": "登山跑",
+      "nameEn": "Mountain Climber",
+      "exerciseType": "mountain_climber",
+      "tier": 2,
+      "baseDamage": 38,
+      "cooldown": 19,
+      "aoeRadius": 5,
+      "description": "高强度核心+有氧，持续伤害",
+      "spriteName": "skill_mountain_climber",
+      "excludedInjuries": [2, 4]
+    }
+  ]
+}

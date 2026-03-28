@@ -1,0 +1,27 @@
+{
+  "fitnessLevels": [
+    {
+      "fitnessLevel": "Sedentary",
+      "monsterHpMultiplier": 0.7,
+      "monsterSpeedMultiplier": 0.7,
+      "monsterCountMultiplier": 0.7,
+      "spawnIntervalMultiplier": 1.5
+    },
+    {
+      "fitnessLevel": "Occasional",
+      "monsterHpMultiplier": 0.85,
+      "monsterSpeedMultiplier": 0.85,
+      "monsterCountMultiplier": 0.85,
+      "spawnIntervalMultiplier": 1.2
+    },
+    {
+      "fitnessLevel": "Active",
+      "monsterHpMultiplier": 1.0,
+      "monsterSpeedMultiplier": 1.0,
+      "monsterCountMultiplier": 1.0,
+      "spawnIntervalMultiplier": 1.0
+    }
+  ],
+  "adaptiveDifficultyThreshold": 0.5,
+  "adaptiveDifficultyReduction": 0.2
+}

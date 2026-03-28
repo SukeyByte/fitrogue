@@ -1,0 +1,22 @@
+{
+  "singlePlayer": {
+    "monsterCountMultiplier": 0.6,
+    "monsterHpMultiplier": 0.7,
+    "monsterDamageMultiplier": 0.6,
+    "playerHpMultiplier": 1.5,
+    "skillSlots": 5,
+    "bossHpMultiplier": 0.55,
+    "restDuration": 40,
+    "cooldownMultiplier": 0.8
+  },
+  "multiPlayer": {
+    "monsterCountMultiplier": 1.0,
+    "monsterHpMultiplier": 1.0,
+    "monsterDamageMultiplier": 1.0,
+    "playerHpMultiplier": 1.0,
+    "skillSlots": 4,
+    "bossHpMultiplier": 1.0,
+    "restDuration": 30,
+    "cooldownMultiplier": 1.0
+  }
+}

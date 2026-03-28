@@ -1,0 +1,136 @@
+{
+  "enemies": [
+    {
+      "id": "slime",
+      "name": "史莱姆",
+      "baseHp": 30,
+      "moveSpeed": 1.5,
+      "attackDamage": 5,
+      "attackInterval": 2,
+      "spriteName": "enemy_slime",
+      "isBoss": false,
+      "spawnLevels": ["grassland"]
+    },
+    {
+      "id": "mushroom",
+      "name": "毒蘑菇",
+      "baseHp": 25,
+      "moveSpeed": 1,
+      "attackDamage": 8,
+      "attackInterval": 3,
+      "spriteName": "enemy_mushroom",
+      "isBoss": false,
+      "spawnLevels": ["grassland"]
+    },
+    {
+      "id": "grass_sprite",
+      "name": "草精灵",
+      "baseHp": 20,
+      "moveSpeed": 2.5,
+      "attackDamage": 4,
+      "attackInterval": 1.5,
+      "spriteName": "enemy_grass_sprite",
+      "isBoss": false,
+      "spawnLevels": ["grassland"]
+    },
+    {
+      "id": "tree_king",
+      "name": "大树精",
+      "baseHp": 300,
+      "moveSpeed": 0.8,
+      "attackDamage": 15,
+      "attackInterval": 3,
+      "spriteName": "boss_tree_king",
+      "isBoss": true,
+      "spawnLevels": ["grassland"]
+    },
+    {
+      "id": "sandworm",
+      "name": "沙虫",
+      "baseHp": 40,
+      "moveSpeed": 2,
+      "attackDamage": 7,
+      "attackInterval": 2,
+      "spriteName": "enemy_sandworm",
+      "isBoss": false,
+      "spawnLevels": ["desert"]
+    },
+    {
+      "id": "scorpion",
+      "name": "蝎子",
+      "baseHp": 35,
+      "moveSpeed": 1.8,
+      "attackDamage": 10,
+      "attackInterval": 2.5,
+      "spriteName": "enemy_scorpion",
+      "isBoss": false,
+      "spawnLevels": ["desert"]
+    },
+    {
+      "id": "mummy",
+      "name": "木乃伊",
+      "baseHp": 50,
+      "moveSpeed": 1,
+      "attackDamage": 12,
+      "attackInterval": 3,
+      "spriteName": "enemy_mummy",
+      "isBoss": false,
+      "spawnLevels": ["desert"]
+    },
+    {
+      "id": "desert_worm",
+      "name": "沙漠巨虫",
+      "baseHp": 450,
+      "moveSpeed": 1,
+      "attackDamage": 20,
+      "attackInterval": 2.5,
+      "spriteName": "boss_desert_worm",
+      "isBoss": true,
+      "spawnLevels": ["desert"]
+    },
+    {
+      "id": "bird",
+      "name": "雷鸟",
+      "baseHp": 30,
+      "moveSpeed": 3,
+      "attackDamage": 8,
+      "attackInterval": 1.5,
+      "spriteName": "enemy_bird",
+      "isBoss": false,
+      "spawnLevels": ["sky"]
+    },
+    {
+      "id": "cloud_monster",
+      "name": "云怪",
+      "baseHp": 45,
+      "moveSpeed": 1.5,
+      "attackDamage": 10,
+      "attackInterval": 2,
+      "spriteName": "enemy_cloud_monster",
+      "isBoss": false,
+      "spawnLevels": ["sky"]
+    },
+    {
+      "id": "thunder_spirit",
+      "name": "雷精灵",
+      "baseHp": 35,
+      "moveSpeed": 2.5,
+      "attackDamage": 12,
+      "attackInterval": 2,
+      "spriteName": "enemy_thunder_spirit",
+      "isBoss": false,
+      "spawnLevels": ["sky"]
+    },
+    {
+      "id": "storm_dragon",
+      "name": "风暴巨龙",
+      "baseHp": 600,
+      "moveSpeed": 1.2,
+      "attackDamage": 25,
+      "attackInterval": 2,
+      "spriteName": "boss_storm_dragon",
+      "isBoss": true,
+      "spawnLevels": ["sky"]
+    }
+  ]
+}
