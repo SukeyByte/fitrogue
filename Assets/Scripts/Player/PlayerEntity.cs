@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using FitRogue.Core;
 using FitRogue.Data;
 
 namespace FitRogue.Player
@@ -52,6 +53,9 @@ namespace FitRogue.Player
         public string skillId;
         public int level = 1;
         public float currentCooldown;
+        public float damageBonus;
+        public float cooldownBonus;
+        public float rangeBonus;
 
         public SkillDefinition Definition
         {
@@ -60,7 +64,7 @@ namespace FitRogue.Player
 
         public float ActualDamage
         {
-            get { return Definition.baseDamage * (1f + 0.3f * (level - 1)); }
+            get { return Definition.baseDamage * (1f + 0.3f * (level - 1)) * (1f + damageBonus); }
         }
 
         public float ActualCooldown
@@ -68,13 +72,13 @@ namespace FitRogue.Player
             get
             {
                 var mult = GameManager.Instance.GetCurrentMultipliers().cooldownMultiplier;
-                return Definition.cooldown * (1f - 0.2f * (level - 1)) * mult;
+                return Definition.cooldown * (1f - 0.2f * (level - 1)) * (1f - cooldownBonus) * mult;
             }
         }
 
         public float ActualRange
         {
-            get { return Definition.aoeRadius * (1f + 0.2f * (level - 1)); }
+            get { return Definition.aoeRadius * (1f + 0.2f * (level - 1)) * (1f + rangeBonus); }
         }
     }
 }

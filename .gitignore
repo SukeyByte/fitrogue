@@ -1,0 +1,29 @@
+# Unity generated
+Library/
+Temp/
+Logs/
+UserSettings/
+
+# Build output
+Build/
+Builds/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.pidb
+*.booproj
+
+# Unity package lock (auto-generated)
+Packages/packages-lock.json

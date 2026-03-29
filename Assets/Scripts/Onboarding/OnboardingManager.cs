@@ -1,4 +1,5 @@
 using UnityEngine;
+using FitRogue.Core;
 using FitRogue.Player;
 
 namespace FitRogue.Onboarding

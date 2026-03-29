@@ -1,54 +1,52 @@
 using UnityEngine;
+using FitRogue.Camera;
 
 namespace FitRogue.Player
 {
+    /// <summary>
+    /// 基于 MediaPipe 骨骼追踪的输入提供者。
+    /// 从 SkeletonTracker → MovementMapper 获取移动增量。
+    /// </summary>
     public class MediaPipeInputProvider : IInputProvider
     {
-        private Vector2 lastHipPosition;
-        private Vector2 currentMovement;
+        private readonly int playerIndex;
+        private readonly MovementMapper movementMapper;
+        private readonly SkeletonTracker skeletonTracker;
         private bool calibrated = false;
-        private float sensitivity = 0.1f;
-        private float deadZone = 0.02f;
 
         public System.Action OnTrackingLost;
 
-        public void Calibrate(Vector2 hipPosition)
+        public MediaPipeInputProvider(int playerIndex, MovementMapper movementMapper)
         {
-            lastHipPosition = hipPosition;
-            calibrated = true;
+            this.playerIndex = playerIndex;
+            this.movementMapper = movementMapper;
+            this.skeletonTracker = Object.FindObjectOfType<SkeletonTracker>();
         }
 
-        public void UpdateSkeleton(Vector2 currentHipPosition, float confidence)
+        public void Calibrate(Vector2 hipPosition)
         {
-            if (!calibrated) return;
-
-            if (confidence < 0.5f)
-            {
-                currentMovement = Vector2.zero;
-                OnTrackingLost?.Invoke();
-                return;
-            }
-
-            var delta = currentHipPosition - lastHipPosition;
-            lastHipPosition = currentHipPosition;
-
-            if (delta.magnitude < deadZone)
-            {
-                currentMovement = Vector2.zero;
-                return;
-            }
-
-            currentMovement = delta * sensitivity;
+            movementMapper.Calibrate(hipPosition);
+            calibrated = true;
         }
 
         public Vector2 GetMovementDelta()
         {
-            return currentMovement;
+            if (!calibrated || skeletonTracker == null || movementMapper == null)
+                return Vector2.zero;
+
+            var skeleton = skeletonTracker.CurrentSkeleton;
+            if (skeleton == null)
+            {
+                OnTrackingLost?.Invoke();
+                return Vector2.zero;
+            }
+
+            return movementMapper.CalculateMovementDelta(skeleton);
         }
 
         public bool IsAvailable()
         {
-            return calibrated;
+            return calibrated && movementMapper != null && movementMapper.IsCalibrated;
         }
     }
 }

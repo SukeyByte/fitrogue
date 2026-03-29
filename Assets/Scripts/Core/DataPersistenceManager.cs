@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using FitRogue.Data;
 
 namespace FitRogue.Core
 {
@@ -27,19 +28,19 @@ namespace FitRogue.Core
             return JsonUtility.FromJson<T>(json);
         }
 
-        public void SaveTrainingRecord(Data.TrainingRecord record)
+        public void SaveTrainingRecord(TrainingRecord record)
         {
             var list = LoadTrainingRecords();
             list.records.Add(record);
             Save("TrainingRecords", list);
         }
 
-        public Data.TrainingRecordList LoadTrainingRecords()
+        public TrainingRecordList LoadTrainingRecords()
         {
             var json = PlayerPrefs.GetString("TrainingRecords", "");
             if (string.IsNullOrEmpty(json))
-                return new Data.TrainingRecordList();
-            return JsonUtility.FromJson<Data.TrainingRecordList>(json);
+                return new TrainingRecordList();
+            return JsonUtility.FromJson<TrainingRecordList>(json);
         }
     }
 }

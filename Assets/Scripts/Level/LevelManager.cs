@@ -1,4 +1,5 @@
 using UnityEngine;
+using FitRogue.Core;
 using FitRogue.Data;
 
 namespace FitRogue.Level

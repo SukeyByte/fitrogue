@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using FitRogue.Core;
 using FitRogue.Data;
 using FitRogue.Player;
 

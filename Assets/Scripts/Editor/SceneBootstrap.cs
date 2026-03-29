@@ -16,10 +16,10 @@ namespace FitRogue.Editor
 
             // Main Camera
             var cameraObj = new GameObject("Main Camera");
-            var camera = cameraObj.AddComponent<Camera>();
+            var camera = cameraObj.AddComponent<UnityEngine.Camera>();
             camera.orthographic = true;
             camera.orthographicSize = 10f;
-            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.clearFlags = UnityEngine.CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.1f, 0.1f, 0.15f);
             cameraObj.tag = "MainCamera";
             cameraObj.transform.position = new Vector3(0, 0, -10);

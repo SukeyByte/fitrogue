@@ -1,4 +1,6 @@
 using UnityEngine;
+using FitRogue.Core;
+using FitRogue.Camera;
 
 namespace FitRogue.Player
 {
@@ -28,7 +30,11 @@ namespace FitRogue.Player
                 var controller = playerObj.AddComponent<PlayerController>();
                 controller.Initialize(i + 1);
 
-                // 初始技能：每人给2个热身技能
+                // Assign input provider
+                var inputProvider = CreateInputProvider(i + 1);
+                controller.SetInputProvider(inputProvider);
+
+                // Initial warmup skills
                 var warmupPool = ConfigManager.Instance.Skills.warmupPool;
                 int startSkills = Mathf.Min(2, warmupPool.Count);
                 for (int s = 0; s < startSkills; s++)
@@ -42,6 +48,26 @@ namespace FitRogue.Player
 
                 dynamicCamera.AddTarget(playerObj.transform);
             }
+        }
+
+        private IInputProvider CreateInputProvider(int playerIndex)
+        {
+            // Check if MediaPipe is available
+            var mediaPipeSetup = FindObjectOfType<MediaPipeSetup>();
+            if (mediaPipeSetup != null && mediaPipeSetup.IsInitialized)
+            {
+                var movementMapper = FindObjectOfType<MovementMapper>();
+                if (movementMapper != null)
+                {
+                    var provider = new MediaPipeInputProvider(playerIndex, movementMapper);
+                    Debug.Log($"[PlayerSpawner] Created MediaPipeInputProvider for P{playerIndex}");
+                    return provider;
+                }
+            }
+
+            // Fallback to keyboard
+            Debug.Log($"[PlayerSpawner] Created KeyboardInputProvider for P{playerIndex}");
+            return new KeyboardInputProvider(playerIndex);
         }
 
         private GameObject FindGameObject(string name)

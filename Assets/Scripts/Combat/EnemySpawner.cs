@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using FitRogue.Core;
 using FitRogue.Data;
 
 namespace FitRogue.Combat

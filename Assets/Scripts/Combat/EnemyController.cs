@@ -1,5 +1,7 @@
 using UnityEngine;
+using FitRogue.Core;
 using FitRogue.Data;
+using FitRogue.Player;
 
 namespace FitRogue.Combat
 {

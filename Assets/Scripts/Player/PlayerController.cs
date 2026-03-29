@@ -1,4 +1,5 @@
 using UnityEngine;
+using FitRogue.Core;
 
 namespace FitRogue.Player
 {
@@ -8,10 +9,7 @@ namespace FitRogue.Player
         private PlayerEntity entity;
         private SpriteRenderer spriteRenderer;
         private float moveSpeed;
-
-        // 键盘占位：P1 用 WASD，P2 用方向键
-        private string hAxis;
-        private string vAxis;
+        private IInputProvider inputProvider;
 
         public System.Action<PlayerController> OnSkillActivated;
 
@@ -26,12 +24,21 @@ namespace FitRogue.Player
             entity.Initialize(playerIndex, GameManager.Instance.gameMode);
             moveSpeed = ConfigManager.Instance.PlayerConfig.moveSpeed;
 
-            // 占位：用方块代表角色
             CreatePlaceholderSprite(playerIndex);
+        }
 
-            // 设置输入轴
-            hAxis = playerIndex == 1 ? "Horizontal" : "Horizontal2";
-            vAxis = playerIndex == 1 ? "Vertical" : "Vertical2";
+        /// <summary>
+        /// 设置输入源——支持 KeyboardInputProvider 或 MediaPipeInputProvider。
+        /// </summary>
+        public void SetInputProvider(IInputProvider provider)
+        {
+            inputProvider = provider;
+            Debug.Log($"[PlayerController] Input provider set: {provider.GetType().Name}");
+        }
+
+        public IInputProvider GetInputProvider()
+        {
+            return inputProvider;
         }
 
         private void CreatePlaceholderSprite(int index)
@@ -58,16 +65,18 @@ namespace FitRogue.Player
 
         private void HandleMovement()
         {
-            float h = Input.GetAxisRaw(hAxis);
-            float v = Input.GetAxisRaw(vAxis);
-            var movement = new Vector3(h, v, 0).normalized * moveSpeed * Time.deltaTime;
+            if (inputProvider == null || !inputProvider.IsAvailable())
+                return;
+
+            var delta = inputProvider.GetMovementDelta();
+            if (delta.sqrMagnitude < 0.0001f) return;
+
+            var movement = (Vector3)delta * moveSpeed * Time.deltaTime;
             transform.position += movement;
         }
 
         private void HandleSkillInput()
         {
-            // P1: 数字键 1-5, P2: 小键盘 1-5
-            // 后期替换为骨骼捕捉触发
             for (int i = 0; i < entity.skills.Count; i++)
             {
                 bool pressed = false;
@@ -95,7 +104,6 @@ namespace FitRogue.Player
 
         private void FixedUpdate()
         {
-            // 更新冷却
             foreach (var skill in entity.skills)
             {
                 if (skill.currentCooldown > 0)
