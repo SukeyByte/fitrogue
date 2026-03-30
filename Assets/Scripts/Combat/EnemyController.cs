@@ -18,6 +18,7 @@ namespace FitRogue.Combat
         private Transform target;
         private float attackTimer;
         private SpriteRenderer spriteRenderer;
+        private Rigidbody2D rb;
         private bool isDead = false;
 
         public System.Action<EnemyController> OnDeath;
@@ -25,6 +26,19 @@ namespace FitRogue.Combat
         private void Awake()
         {
             spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
+
+            // Physics setup
+            rb = gameObject.AddComponent<Rigidbody2D>();
+            rb.gravityScale = 0f;
+            rb.freezeRotation = true;
+            rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            rb.bodyType = RigidbodyType2D.Kinematic;
+
+            var collider = gameObject.AddComponent<CircleCollider2D>();
+            collider.radius = 0.4f;
+            collider.isTrigger = true;
+
+            gameObject.layer = 9; // Enemy layer
         }
 
         public void Initialize(string id, EnemyDefinition def, float hpMultiplier, float speedMultiplier)
@@ -75,6 +89,28 @@ namespace FitRogue.Combat
             else
             {
                 AttackTarget();
+            }
+        }
+
+        private void OnTriggerEnter2D(Collider2D other)
+        {
+            // Knockback player on contact
+            if (other.gameObject.layer == 8) // Player layer
+            {
+                var controller = other.GetComponent<PlayerController>();
+                if (controller != null && !controller.IsKnockedBack)
+                {
+                    Vector2 dir = (other.transform.position - transform.position).normalized;
+                    if (dir.sqrMagnitude < 0.01f) dir = Vector2.up;
+                    controller.ApplyKnockback(dir, 8f, 0.15f);
+
+                    // Deal contact damage
+                    var entity = other.GetComponent<PlayerEntity>();
+                    if (entity != null && entity.isAlive)
+                    {
+                        entity.TakeDamage(attackDamage * 0.3f); // 30% of attack damage on contact
+                    }
+                }
             }
         }
 

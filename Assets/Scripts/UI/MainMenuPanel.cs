@@ -45,71 +45,43 @@ namespace FitRogue.UI
 
         private void CreatePanel()
         {
-            // Full-screen dark background
             panelRoot = UIBuilder.CreatePanel("MainMenuPanel", transform, UIBuilder.OverlayBg);
+            UIBuilder.AddScanLines(panelRoot.transform);
 
-            // Title
-            UIBuilder.CreateTextAnchored("Title", panelRoot.transform,
-                "FIT ROGUE", 48, UIBuilder.Gold,
-                new Vector2(0, 0.65f), new Vector2(1, 0.85f),
-                Vector2.zero, Vector2.zero,
-                TextAnchor.MiddleCenter, FontStyle.Bold);
+            // Title with neon glow
+            UIBuilder.CreateNeonTitle("Title", panelRoot.transform,
+                "FIT ROGUE", 52, UIBuilder.NeonCyan,
+                new Vector2(0, 0.72f), new Vector2(1, 0.88f));
+
+            UIBuilder.CreateTitleDecor(panelRoot.transform, 0.72f, UIBuilder.NeonCyan);
 
             // Subtitle
             UIBuilder.CreateTextAnchored("Subtitle", panelRoot.transform,
-                "- Fitness Roguelike -", 18, UIBuilder.TextDim,
-                new Vector2(0, 0.55f), new Vector2(1, 0.65f),
+                "FITNESS  x  ROGUELIKE", 14, UIBuilder.TextDim,
+                new Vector2(0, 0.62f), new Vector2(1, 0.72f),
                 Vector2.zero, Vector2.zero,
-                TextAnchor.MiddleCenter, FontStyle.Italic);
+                TextAnchor.MiddleCenter);
 
-            // Menu buttons
-            CreateMenuButton("BtnStart", "1  Start Game", 0.42f, OnStartGameClicked);
-            CreateMenuButton("BtnDaily", "2  Daily Recommendation", 0.33f, OnDailyClicked);
-            CreateMenuButton("BtnRecords", "3  Training Records", 0.24f, OnRecordsClicked);
-            CreateMenuButton("BtnSettings", "4  Settings", 0.15f, OnSettingsClicked);
+            // Decorative divider
+            UIBuilder.CreateDivider("Div1", panelRoot.transform, 0.58f, 0.003f,
+                new Color(UIBuilder.NeonCyan.r, UIBuilder.NeonCyan.g, UIBuilder.NeonCyan.b, 0.2f));
+
+            // Menu buttons — vertical arcade style
+            CreateNeonMenuButton("BtnStart", "1", "START GAME", 0.48f, UIBuilder.NeonCyan, OnStartGameClicked);
+            CreateNeonMenuButton("BtnDaily", "2", "DAILY RECOMMEND", 0.37f, UIBuilder.NeonGreen, OnDailyClicked);
+            CreateNeonMenuButton("BtnRecords", "3", "TRAINING RECORDS", 0.26f, UIBuilder.NeonYellow, OnRecordsClicked);
+            CreateNeonMenuButton("BtnSettings", "4", "SETTINGS", 0.15f, UIBuilder.NeonMagenta, OnSettingsClicked);
+
+            // Bottom decoration
+            UIBuilder.CreateDivider("DivBot", panelRoot.transform, 0.06f, 0.002f,
+                new Color(UIBuilder.NeonCyan.r, UIBuilder.NeonCyan.g, UIBuilder.NeonCyan.b, 0.15f));
         }
 
-        private void CreateMenuButton(string name, string text, float center, UnityEngine.Events.UnityAction onClick)
+        private Button CreateNeonMenuButton(string name, string key, string label,
+            float center, Color accent, UnityEngine.Events.UnityAction onClick)
         {
-            var btnObj = new GameObject(name);
-            btnObj.transform.SetParent(panelRoot.transform, false);
-
-            var rect = btnObj.AddComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.25f, center - 0.04f);
-            rect.anchorMax = new Vector2(0.75f, center + 0.04f);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-
-            var bg = btnObj.AddComponent<Image>();
-            bg.color = UIBuilder.ButtonBg;
-
-            var button = btnObj.AddComponent<Button>();
-            button.onClick.AddListener(onClick);
-            var colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.2f, 1.2f, 1.2f);
-            button.colors = colors;
-
-            // Button text
-            var textObj = new GameObject("Text");
-            textObj.transform.SetParent(btnObj.transform, false);
-
-            var textRect = textObj.AddComponent<RectTransform>();
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = Vector2.zero;
-            textRect.offsetMax = Vector2.zero;
-
-            var uiText = textObj.AddComponent<Text>();
-            uiText.text = text;
-            uiText.font = UIBuilder.GetFont();
-            uiText.fontSize = 22;
-            uiText.color = UIBuilder.TextWhite;
-            uiText.alignment = TextAnchor.MiddleCenter;
-
-            var outline = textObj.AddComponent<Outline>();
-            outline.effectColor = new Color(0, 0, 0, 0.4f);
-            outline.effectDistance = new Vector2(1, -1);
+            return UIBuilder.CreateNeonButton(name, $"[ {key} ]  {label}", panelRoot.transform,
+                center, 0.07f, 0.18f, 0.82f, onClick, accent);
         }
 
         public void Show()
@@ -142,26 +114,23 @@ namespace FitRogue.UI
 
         private void OnDailyClicked()
         {
-            var poolGen = new Roguelike.SkillPoolGenerator();
-            var pool = poolGen.Generate(GameManager.Instance.playerInjuries);
-            Debug.Log("[MainMenu] Today's recommended skills:");
-            foreach (var skill in pool.GetAllSkills())
-                Debug.Log($"  - {skill.name} ({skill.tier})");
+            Hide();
+            var panel = FindObjectOfType<DailyRecPanel>();
+            if (panel != null) panel.Show();
         }
 
         private void OnRecordsClicked()
         {
             Hide();
-            var recordsPanel = FindObjectOfType<TrainingRecordPanel>();
-            if (recordsPanel != null)
-                recordsPanel.Show();
-            else
-                Debug.Log("[MainMenu] Training records panel not available yet.");
+            var panel = FindObjectOfType<TrainingRecordPanel>();
+            if (panel != null) panel.Show();
         }
 
         private void OnSettingsClicked()
         {
-            Debug.Log("[MainMenu] Settings panel not implemented yet.");
+            Hide();
+            var panel = FindObjectOfType<SettingsPanel>();
+            if (panel != null) panel.Show();
         }
     }
 }

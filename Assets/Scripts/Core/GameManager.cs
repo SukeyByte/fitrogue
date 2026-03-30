@@ -44,6 +44,7 @@ namespace FitRogue.Core
         private PauseMenu pauseMenu;
         private ResultPanel resultPanel;
         private SkillSelectPanel skillSelectPanel;
+        private ModeSelectPanel modeSelectPanel;
 
         // Active players
         private List<PlayerEntity> activePlayers = new List<PlayerEntity>();
@@ -57,7 +58,19 @@ namespace FitRogue.Core
             }
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            SetupPhysicsLayers();
             LoadPlayerPrefs();
+        }
+
+        private void SetupPhysicsLayers()
+        {
+            // Layer 8: Player, Layer 9: Enemy, Layer 10: Projectile
+            for (int i = 0; i < 32; i++)
+            {
+                Physics2D.IgnoreLayerCollision(8, i, i != 9);   // Player ↔ Enemy only
+                Physics2D.IgnoreLayerCollision(9, i, i != 8 && i != 10); // Enemy ↔ Player + Projectile
+                Physics2D.IgnoreLayerCollision(10, i, i != 9);  // Projectile ↔ Enemy only
+            }
         }
 
         private void Start()
@@ -72,6 +85,7 @@ namespace FitRogue.Core
             pauseMenu = FindObjectOfType<PauseMenu>();
             resultPanel = FindObjectOfType<ResultPanel>();
             skillSelectPanel = FindObjectOfType<SkillSelectPanel>();
+            modeSelectPanel = FindObjectOfType<ModeSelectPanel>();
         }
 
         private void LoadPlayerPrefs()
@@ -92,12 +106,12 @@ namespace FitRogue.Core
 
         private void UpdateUIPanels(GameState state)
         {
-            // Hide all panels
             if (mainMenuPanel != null) mainMenuPanel.Hide();
             if (hudController != null) hudController.Hide();
             if (pauseMenu != null) pauseMenu.Hide();
             if (resultPanel != null) resultPanel.Hide();
             if (skillSelectPanel != null) skillSelectPanel.Hide();
+            if (modeSelectPanel != null) modeSelectPanel.Hide();
 
             switch (state)
             {
@@ -106,15 +120,14 @@ namespace FitRogue.Core
                     break;
 
                 case GameState.ModeSelect:
-                    // Auto-start single player mode
-                    StartGame(GameMode.SinglePlayer);
+                    if (modeSelectPanel != null)
+                        modeSelectPanel.Show();
+                    else
+                        StartGame(GameMode.SinglePlayer);
                     break;
 
                 case GameState.Playing:
                 case GameState.Boss:
-                    if (hudController != null) hudController.Show();
-                    break;
-
                 case GameState.WaveRest:
                     if (hudController != null) hudController.Show();
                     break;
@@ -174,18 +187,50 @@ namespace FitRogue.Core
             gameMode = mode;
             InitializeSubManagers();
 
-            // Generate skill pool
             var poolGen = new SkillPoolGenerator();
             currentSkillPool = poolGen.Generate(playerInjuries);
 
-            // Spawn players
             playerSpawner.SpawnPlayers(mode);
-
-            // Wire up player events
             WirePlayerEvents();
-
-            // Load first level
             StartLevel(0);
+        }
+
+        public void ReturnToMenu()
+        {
+            Time.timeScale = 1f;
+
+            // Destroy sub-managers
+            if (levelManager != null) { Destroy(levelManager.gameObject); levelManager = null; }
+            if (waveManager != null) { Destroy(waveManager.gameObject); waveManager = null; }
+            if (tilemapGenerator != null) { Destroy(tilemapGenerator.gameObject); tilemapGenerator = null; }
+            if (playerSpawner != null) { Destroy(playerSpawner.gameObject); playerSpawner = null; }
+            if (cardSelectionManager != null) { Destroy(cardSelectionManager.gameObject); cardSelectionManager = null; }
+            if (combatSystem != null) { Destroy(combatSystem.gameObject); combatSystem = null; }
+            if (themeApplier != null) { Destroy(themeApplier.gameObject); themeApplier = null; }
+
+            // Destroy all players
+            foreach (var p in activePlayers)
+            {
+                if (p != null) Destroy(p.gameObject);
+            }
+            activePlayers.Clear();
+
+            // Clear containers
+            ClearContainer("Players");
+            ClearContainer("Enemies");
+            ClearContainer("Effects");
+
+            SetState(GameState.Menu);
+        }
+
+        private void ClearContainer(string name)
+        {
+            var container = GameObject.Find(name);
+            if (container != null)
+            {
+                for (int i = container.transform.childCount - 1; i >= 0; i--)
+                    Destroy(container.transform.GetChild(i).gameObject);
+            }
         }
 
         private void WirePlayerEvents()
@@ -200,24 +245,17 @@ namespace FitRogue.Core
 
                 var controller = player.GetComponent<PlayerController>();
                 if (controller != null)
-                {
                     controller.OnSkillActivated += HandleSkillActivated;
-                }
             }
 
-            // Initialize HUD with players
             if (hudController != null)
-            {
                 hudController.Initialize(players);
-            }
         }
 
         private void HandleSkillActivated(PlayerController player, int skillIndex)
         {
             if (combatSystem != null)
-            {
                 combatSystem.ExecuteSkill(player, skillIndex);
-            }
         }
 
         private void HandlePlayerDeath(PlayerEntity player)
@@ -229,26 +267,21 @@ namespace FitRogue.Core
         private void HandlePlayerDamageTaken(PlayerEntity player, float amount)
         {
             if (combatSystem != null)
-            {
                 combatSystem.RecordDamageTaken(amount);
-            }
         }
 
         private void InitializeSubManagers()
         {
-            // Level Manager
             var levelObj = new GameObject("[LevelManager]");
             levelObj.transform.SetParent(transform);
             levelManager = levelObj.AddComponent<LevelManager>();
             levelManager.OnLevelLoaded += HandleLevelLoaded;
             levelManager.OnAllLevelsComplete += HandleAllLevelsComplete;
 
-            // Tilemap Generator
             var tilemapObj = new GameObject("[TilemapGenerator]");
             tilemapObj.transform.SetParent(transform);
             tilemapGenerator = tilemapObj.AddComponent<TilemapGenerator>();
 
-            // Wave Manager
             var waveObj = new GameObject("[WaveManager]");
             waveObj.transform.SetParent(transform);
             waveManager = waveObj.AddComponent<WaveManager>();
@@ -256,29 +289,24 @@ namespace FitRogue.Core
             waveManager.OnWaveBreak += HandleWaveBreak;
             waveManager.OnLevelComplete += HandleLevelComplete;
 
-            // Player Spawner
             var spawnerObj = new GameObject("[PlayerSpawner]");
             spawnerObj.transform.SetParent(transform);
             playerSpawner = spawnerObj.AddComponent<PlayerSpawner>();
 
-            // Card Selection Manager
             var cardObj = new GameObject("[CardSelectionManager]");
             cardObj.transform.SetParent(transform);
             cardSelectionManager = cardObj.AddComponent<CardSelectionManager>();
             cardSelectionManager.OnSelectionComplete += HandleCardSelectionComplete;
 
-            // Combat System
             var combatObj = new GameObject("[CombatSystem]");
             combatObj.transform.SetParent(transform);
             combatSystem = combatObj.AddComponent<CombatSystem>();
             combatSystem.Initialize(new RunTracker());
 
-            // Skill Executor
             var executorObj = new GameObject("[SkillExecutor]");
             executorObj.transform.SetParent(transform);
             executorObj.AddComponent<Skills.SkillExecutor>();
 
-            // Level Theme Applier
             var themeObj = new GameObject("[LevelThemeApplier]");
             themeObj.transform.SetParent(transform);
             themeApplier = themeObj.AddComponent<LevelThemeApplier>();
@@ -296,17 +324,13 @@ namespace FitRogue.Core
             Debug.Log($"[GameManager] Level loaded: {level.name}");
             SetState(GameState.LevelTransition);
 
-            // Apply level theme
             if (themeApplier != null)
             {
                 var theme = LevelTheme.FromLevelDefinition(level);
                 themeApplier.Apply(theme);
             }
 
-            // Generate tilemap
             tilemapGenerator.GenerateLevel(level);
-
-            // Start first wave
             waveManager.StartLevel(currentLevelIndex);
             SetState(GameState.Playing);
         }
@@ -322,12 +346,9 @@ namespace FitRogue.Core
             Debug.Log("[GameManager] Wave break - showing card selection");
             SetState(GameState.WaveRest);
 
-            // Get player skills for card selection
             var players = FindObjectsOfType<PlayerEntity>();
             if (players.Length > 0)
-            {
                 cardSelectionManager.ShowSelection(currentSkillPool, players[0].skills, currentWaveIndex);
-            }
         }
 
         private void HandleCardSelectionComplete()
@@ -342,12 +363,9 @@ namespace FitRogue.Core
             Debug.Log("[GameManager] Level complete!");
             SetState(GameState.LevelComplete);
 
-            // Proceed to next level
             currentLevelIndex++;
             if (currentLevelIndex >= ConfigManager.Instance.Levels.levels.Count)
-            {
                 SetState(GameState.Result);
-            }
             else
             {
                 currentWaveIndex = 0;
@@ -366,17 +384,11 @@ namespace FitRogue.Core
             var waves = ConfigManager.Instance.Waves.waves;
             currentWaveIndex++;
             if (currentWaveIndex >= waves.Count)
-            {
                 SetState(GameState.LevelComplete);
-            }
             else if (currentWaveIndex == waves.Count - 1)
-            {
                 SetState(GameState.Boss);
-            }
             else
-            {
                 SetState(GameState.WaveRest);
-            }
         }
 
         public void AdvanceLevel()
@@ -384,13 +396,9 @@ namespace FitRogue.Core
             currentLevelIndex++;
             currentWaveIndex = 0;
             if (currentLevelIndex >= ConfigManager.Instance.Levels.levels.Count)
-            {
                 SetState(GameState.Result);
-            }
             else
-            {
                 SetState(GameState.LevelTransition);
-            }
         }
 
         public void SaveOnboardingComplete()

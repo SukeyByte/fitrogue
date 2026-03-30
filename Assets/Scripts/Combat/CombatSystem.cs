@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using FitRogue.Player;
 using FitRogue.Roguelike;
+using FitRogue.Data;
 
 namespace FitRogue.Combat
 {
@@ -39,70 +40,86 @@ namespace FitRogue.Combat
             var definition = skill.Definition;
             if (definition == null) return;
 
-            float radius = skill.ActualRange;
             float damage = skill.ActualDamage;
+            float aoeRadius = skill.ActualRange;
+            float projectileSpeed = 12f;
+            int projectileCount = GetProjectileCount(definition.tier);
 
-            // Detect enemies in range
-            var hits = Physics2D.OverlapCircleAll(player.transform.position, radius);
-            var hitEnemies = new List<EnemyController>();
-            foreach (var hit in hits)
+            // Find aim direction: toward nearest enemy, or facing direction
+            Vector2 aimDir = GetAimDirection(player);
+
+            // Spawn projectiles
+            for (int i = 0; i < projectileCount; i++)
             {
-                var enemy = hit.GetComponent<EnemyController>();
-                if (enemy != null)
+                float spreadAngle = 0f;
+                if (projectileCount > 1)
                 {
-                    hitEnemies.Add(enemy);
+                    float totalSpread = 30f; // degrees
+                    float anglePer = totalSpread / (projectileCount - 1);
+                    spreadAngle = -totalSpread / 2f + anglePer * i;
                 }
-            }
 
-            // Apply damage to each enemy
-            int killedCount = 0;
-            foreach (var enemy in hitEnemies)
-            {
-                enemy.TakeDamage(damage);
+                Vector2 dir = Quaternion.Euler(0, 0, spreadAngle) * aimDir;
+                Vector3 spawnPos = player.transform.position + (Vector3)(dir * 0.5f);
 
-                // Show damage number at enemy position
-                DamageNumber.Create(enemy.transform.position, damage, hitEnemies.Count > 1 ? hitEnemies.Count : 1);
+                var projectileObj = Projectile.Create(
+                    damage, projectileSpeed, dir, aoeRadius,
+                    definition.tier, spawnPos, player.gameObject);
 
-                if (runTracker != null)
+                var projectile = projectileObj.GetComponent<Projectile>();
+                projectile.OnDamageDealt += (dmg) =>
                 {
-                    runTracker = runTracker.RecordDamageDealt(damage);
-                }
-            }
-
-            // Count killed enemies (those that will be destroyed)
-            // We check currentHp since TakeDamage applies immediately
-            foreach (var enemy in hitEnemies)
-            {
-                if (enemy.currentHp <= 0)
+                    if (runTracker != null)
+                        runTracker = runTracker.RecordDamageDealt(dmg);
+                };
+                projectile.OnEnemyKilled += () =>
                 {
-                    killedCount++;
-                }
+                    if (runTracker != null)
+                        runTracker = runTracker.RecordKill();
+                    entity.AddScore(10);
+                    OnEnemiesKilled?.Invoke(1);
+                };
             }
-
-            // Show AOE effect at player position
-            AOEEffect.Create(player.transform.position, radius, definition.tier);
-
-            // Set cooldown
-            skill.currentCooldown = skill.ActualCooldown;
 
             // Track skill usage
             if (runTracker != null)
-            {
                 runTracker = runTracker.RecordSkillUse(skill.skillId);
-                for (int i = 0; i < killedCount; i++)
+
+            // Set cooldown
+            skill.currentCooldown = skill.ActualCooldown;
+        }
+
+        private int GetProjectileCount(SkillTier tier)
+        {
+            switch (tier)
+            {
+                case SkillTier.Warmup: return 1;
+                case SkillTier.Standard: return 2;
+                case SkillTier.Ultimate: return 3;
+                case SkillTier.Passive: return 1;
+                default: return 1;
+            }
+        }
+
+        private Vector2 GetAimDirection(PlayerController player)
+        {
+            // Find nearest enemy
+            var enemies = FindObjectsOfType<EnemyController>();
+            float minDist = float.MaxValue;
+            Vector2 nearestDir = player.FacingDirection;
+
+            foreach (var enemy in enemies)
+            {
+                if (enemy.currentHp <= 0) continue;
+                float dist = Vector2.Distance(player.transform.position, enemy.transform.position);
+                if (dist < minDist && dist < 20f) // max targeting range
                 {
-                    runTracker = runTracker.RecordKill();
+                    minDist = dist;
+                    nearestDir = (enemy.transform.position - player.transform.position).normalized;
                 }
             }
 
-            // Add score
-            entity.AddScore(hitEnemies.Count * 10);
-
-            // Notify killed count
-            if (killedCount > 0)
-            {
-                OnEnemiesKilled?.Invoke(killedCount);
-            }
+            return nearestDir.sqrMagnitude > 0.01f ? nearestDir : player.FacingDirection;
         }
     }
 }

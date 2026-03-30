@@ -37,15 +37,12 @@ namespace FitRogue.UI
 
         private void CreatePanel()
         {
-            // Full-screen dark overlay
             panelRoot = UIBuilder.CreatePanel("SkillSelectPanel", transform, UIBuilder.OverlayBg);
+            UIBuilder.AddScanLines(panelRoot.transform);
 
-            // Title
-            var titleObj = UIBuilder.CreateTextAnchored("Title", panelRoot.transform,
-                "Choose a Card", 32, UIBuilder.Gold,
-                new Vector2(0, 0.82f), new Vector2(1, 0.95f),
-                Vector2.zero, Vector2.zero,
-                TextAnchor.MiddleCenter, FontStyle.Bold);
+            var titleObj = UIBuilder.CreateNeonTitle("Title", panelRoot.transform,
+                "CHOOSE A CARD", 34, UIBuilder.Gold,
+                new Vector2(0, 0.84f), new Vector2(1, 0.95f));
             titleText = titleObj.GetComponent<Text>();
         }
 
@@ -58,107 +55,95 @@ namespace FitRogue.UI
             // Clear previous cards
             foreach (Transform child in panelRoot.transform)
             {
-                if (child.gameObject.name != "Title")
+                if (child.gameObject.name != "Title" && child.gameObject.name != "ScanTop" && child.gameObject.name != "ScanBot")
                     Destroy(child.gameObject);
             }
 
-            // Section: New Skills
+            // New Skills section
             if (reward.newSkillChoices.Count > 0)
             {
                 UIBuilder.CreateTextAnchored("NewSkillsLabel", panelRoot.transform,
-                    "New Skills", 18, UIBuilder.Accent,
-                    new Vector2(0, 0.7f), new Vector2(1, 0.78f),
+                    "-- NEW SKILLS --", 16, UIBuilder.NeonCyan,
+                    new Vector2(0, 0.72f), new Vector2(1, 0.78f),
                     Vector2.zero, Vector2.zero,
                     TextAnchor.MiddleCenter, FontStyle.Bold);
 
                 int count = reward.newSkillChoices.Count;
-                float cardWidth = 0.22f;
-                float totalWidth = count * cardWidth + (count - 1) * 0.03f;
+                float cardWidth = 0.24f;
+                float gap = 0.03f;
+                float totalWidth = count * cardWidth + (count - 1) * gap;
                 float startX = 0.5f - totalWidth / 2f;
 
                 for (int i = 0; i < count; i++)
                 {
                     var skill = reward.newSkillChoices[i];
-                    float x = startX + i * (cardWidth + 0.03f);
+                    float x = startX + i * (cardWidth + gap);
 
-                    Color tierColor;
-                    switch (skill.tier)
-                    {
-                        case SkillTier.Warmup: tierColor = new Color(0.15f, 0.4f, 0.15f, 0.95f); break;
-                        case SkillTier.Standard: tierColor = new Color(0.15f, 0.25f, 0.5f, 0.95f); break;
-                        case SkillTier.Ultimate: tierColor = new Color(0.5f, 0.4f, 0.1f, 0.95f); break;
-                        default: tierColor = UIBuilder.CardBg; break;
-                    }
+                    Color tierColor = GetTierBorderColor(skill.tier);
 
-                    var card = UIBuilder.CreatePanelAnchored($"Card_{i}", panelRoot.transform,
-                        new Vector2(x, 0.3f), new Vector2(x + cardWidth, 0.68f),
-                        Vector2.zero, Vector2.zero, tierColor);
-
-                    // Card border
-                    var outline = card.AddComponent<Outline>();
-                    outline.effectColor = new Color(0, 0, 0, 0.6f);
-                    outline.effectDistance = new Vector2(2, -2);
+                    var card = UIBuilder.CreateNeonFrame($"Card_{i}", panelRoot.transform,
+                        new Vector2(x, 0.32f), new Vector2(x + cardWidth, 0.70f),
+                        Vector2.zero, Vector2.zero,
+                        tierColor, UIBuilder.BgDark);
 
                     // Skill name
                     UIBuilder.CreateTextAnchored($"Name_{i}", card.transform,
-                        skill.name, 15, UIBuilder.TextWhite,
-                        new Vector2(0, 0.8f), new Vector2(1, 1f),
-                        new Vector2(6, 0), new Vector2(-6, 0),
+                        skill.name, 16, UIBuilder.TextBright,
+                        new Vector2(0, 0.78f), new Vector2(1, 1f),
+                        new Vector2(8, 0), new Vector2(-8, 0),
                         TextAnchor.MiddleCenter, FontStyle.Bold);
 
                     // Stats
                     string stats = $"DMG: {skill.baseDamage}\nCD: {skill.cooldown}s";
                     UIBuilder.CreateTextAnchored($"Stats_{i}", card.transform,
                         stats, 12, UIBuilder.TextDim,
-                        new Vector2(0, 0.25f), new Vector2(1, 0.8f),
-                        new Vector2(6, 0), new Vector2(-6, 0),
+                        new Vector2(0, 0.28f), new Vector2(1, 0.78f),
+                        new Vector2(8, 0), new Vector2(-8, 0),
                         TextAnchor.MiddleCenter);
 
-                    // Key hint
+                    // Key badge
                     UIBuilder.CreateTextAnchored($"Key_{i}", card.transform,
-                        $"[ {i + 1} ]", 18, UIBuilder.Gold,
-                        new Vector2(0, 0), new Vector2(1, 0.25f),
+                        $"[ {i + 1} ]", 20, UIBuilder.NeonYellow,
+                        new Vector2(0, 0), new Vector2(1, 0.28f),
                         Vector2.zero, Vector2.zero,
                         TextAnchor.MiddleCenter, FontStyle.Bold);
                 }
             }
 
-            // Section: Upgrades
+            // Upgrades section
             if (reward.upgradeOptions.Count > 0)
             {
                 UIBuilder.CreateTextAnchored("UpgradesLabel", panelRoot.transform,
-                    "Upgrades", 18, new Color(0.7f, 0.5f, 1f),
-                    new Vector2(0, 0.22f), new Vector2(1, 0.3f),
+                    "-- UPGRADES --", 16, UIBuilder.NeonMagenta,
+                    new Vector2(0, 0.24f), new Vector2(1, 0.30f),
                     Vector2.zero, Vector2.zero,
                     TextAnchor.MiddleCenter, FontStyle.Bold);
 
                 int count = reward.upgradeOptions.Count;
-                float cardWidth = 0.22f;
-                float totalWidth = count * cardWidth + (count - 1) * 0.03f;
+                float cardWidth = 0.24f;
+                float gap = 0.03f;
+                float totalWidth = count * cardWidth + (count - 1) * gap;
                 float startX = 0.5f - totalWidth / 2f;
 
                 for (int i = 0; i < count; i++)
                 {
                     var upgrade = reward.upgradeOptions[i];
-                    float x = startX + i * (cardWidth + 0.03f);
+                    float x = startX + i * (cardWidth + gap);
 
-                    var card = UIBuilder.CreatePanelAnchored($"UpgradeCard_{i}", panelRoot.transform,
-                        new Vector2(x, 0.02f), new Vector2(x + cardWidth, 0.22f),
+                    var card = UIBuilder.CreateNeonFrame($"UpgradeCard_{i}", panelRoot.transform,
+                        new Vector2(x, 0.04f), new Vector2(x + cardWidth, 0.24f),
                         Vector2.zero, Vector2.zero,
-                        new Color(0.3f, 0.2f, 0.4f, 0.95f));
-
-                    var outline = card.AddComponent<Outline>();
-                    outline.effectColor = new Color(0, 0, 0, 0.6f);
-                    outline.effectDistance = new Vector2(2, -2);
+                        new Color(UIBuilder.NeonMagenta.r, UIBuilder.NeonMagenta.g, UIBuilder.NeonMagenta.b, 0.3f),
+                        UIBuilder.BgDark);
 
                     UIBuilder.CreateTextAnchored($"UpgradeName_{i}", card.transform,
-                        upgrade.description, 12, UIBuilder.TextWhite,
+                        upgrade.description, 13, UIBuilder.TextWhite,
                         new Vector2(0, 0.25f), new Vector2(1, 0.85f),
                         new Vector2(6, 0), new Vector2(-6, 0),
                         TextAnchor.MiddleCenter);
 
                     UIBuilder.CreateTextAnchored($"UpgradeKey_{i}", card.transform,
-                        $"[ {i + 4} ]", 16, UIBuilder.Gold,
+                        $"[ {i + 4} ]", 18, UIBuilder.NeonMagenta,
                         new Vector2(0, 0), new Vector2(1, 0.25f),
                         Vector2.zero, Vector2.zero,
                         TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -166,6 +151,17 @@ namespace FitRogue.UI
             }
 
             Debug.Log("[SkillSelectPanel] Showing selection. Press 1-3 for new skills, 4-6 for upgrades.");
+        }
+
+        private Color GetTierBorderColor(SkillTier tier)
+        {
+            switch (tier)
+            {
+                case SkillTier.Warmup: return new Color(UIBuilder.NeonGreen.r, UIBuilder.NeonGreen.g, UIBuilder.NeonGreen.b, 0.4f);
+                case SkillTier.Standard: return new Color(UIBuilder.NeonCyan.r, UIBuilder.NeonCyan.g, UIBuilder.NeonCyan.b, 0.4f);
+                case SkillTier.Ultimate: return new Color(UIBuilder.NeonYellow.r, UIBuilder.NeonYellow.g, UIBuilder.NeonYellow.b, 0.5f);
+                default: return new Color(UIBuilder.NeonMagenta.r, UIBuilder.NeonMagenta.g, UIBuilder.NeonMagenta.b, 0.3f);
+            }
         }
 
         public void Hide()

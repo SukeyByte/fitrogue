@@ -41,52 +41,50 @@ namespace FitRogue.UI
         {
             hudRoot = UIBuilder.CreatePanel("HUD", transform, new Color(0, 0, 0, 0));
 
-            // HP bar area - top left
-            UIBuilder.CreatePanelAnchored("HPBg", hudRoot.transform,
-                new Vector2(0, 0.88f), new Vector2(0.35f, 0.97f),
+            // HP bar — top left, neon-framed
+            var hpFrame = UIBuilder.CreateNeonFrame("HPFrame", hudRoot.transform,
+                new Vector2(0, 0.89f), new Vector2(0.32f, 0.97f),
                 new Vector2(10, 0), new Vector2(0, 0),
-                new Color(0.05f, 0.05f, 0.08f, 0.7f));
+                new Color(UIBuilder.NeonGreen.r, UIBuilder.NeonGreen.g, UIBuilder.NeonGreen.b, 0.2f),
+                UIBuilder.BgDark);
 
-            var hpObj = UIBuilder.CreateTextAnchored("HPText", hudRoot.transform,
-                "HP 100%", 20, Color.green,
-                new Vector2(0, 0.88f), new Vector2(0.35f, 0.97f),
-                new Vector2(16, 0), new Vector2(6, 0),
+            var hpObj = UIBuilder.CreateTextAnchored("HPText", hpFrame.transform,
+                "HP 100%", 18, UIBuilder.NeonGreen,
+                new Vector2(0, 0), new Vector2(1, 1),
+                new Vector2(10, 0), new Vector2(-10, 0),
                 TextAnchor.MiddleLeft, FontStyle.Bold);
-
             hpText = hpObj.GetComponent<Text>();
 
-            // Wave/Level - top center
+            // Wave — top center
             var waveObj = UIBuilder.CreateTextAnchored("WaveText", hudRoot.transform,
-                "Wave 1", 16, UIBuilder.TextDim,
-                new Vector2(0.35f, 0.88f), new Vector2(0.65f, 0.97f),
+                "WAVE 1", 15, UIBuilder.NeonCyan,
+                new Vector2(0.33f, 0.89f), new Vector2(0.67f, 0.97f),
                 Vector2.zero, Vector2.zero,
-                TextAnchor.MiddleCenter);
-
+                TextAnchor.MiddleCenter, FontStyle.Bold);
             waveText = waveObj.GetComponent<Text>();
 
-            // Level name - top right
+            // Level — top right
             var levelObj = UIBuilder.CreateTextAnchored("LevelText", hudRoot.transform,
-                "", 16, UIBuilder.Accent,
-                new Vector2(0.65f, 0.88f), new Vector2(1f, 0.97f),
+                "", 14, UIBuilder.TextDim,
+                new Vector2(0.67f, 0.89f), new Vector2(1f, 0.97f),
                 new Vector2(0, 0), new Vector2(-10, 0),
                 TextAnchor.MiddleRight);
-
             levelText = levelObj.GetComponent<Text>();
 
-            // Score - top right below level
+            // Score
             var scoreObj = UIBuilder.CreateTextAnchored("ScoreText", hudRoot.transform,
-                "Score: 0", 14, UIBuilder.Gold,
-                new Vector2(0.75f, 0.8f), new Vector2(1f, 0.88f),
+                "0", 16, UIBuilder.NeonYellow,
+                new Vector2(0.75f, 0.82f), new Vector2(1f, 0.89f),
                 new Vector2(0, 0), new Vector2(-10, 0),
-                TextAnchor.MiddleRight);
-
+                TextAnchor.MiddleRight, FontStyle.Bold);
             scoreText = scoreObj.GetComponent<Text>();
 
-            // Skill bar background - bottom center
-            UIBuilder.CreatePanelAnchored("SkillBarBg", hudRoot.transform,
-                new Vector2(0.1f, 0.01f), new Vector2(0.9f, 0.1f),
+            // Skill bar — bottom, neon frame
+            UIBuilder.CreateNeonFrame("SkillBarFrame", hudRoot.transform,
+                new Vector2(0.08f, 0.01f), new Vector2(0.92f, 0.09f),
                 Vector2.zero, Vector2.zero,
-                new Color(0.05f, 0.05f, 0.08f, 0.7f));
+                new Color(UIBuilder.NeonCyan.r, UIBuilder.NeonCyan.g, UIBuilder.NeonCyan.b, 0.1f),
+                new Color(0.03f, 0.03f, 0.06f, 0.85f));
         }
 
         public void Initialize(PlayerEntity[] playerEntities)
@@ -104,25 +102,30 @@ namespace FitRogue.UI
 
             if (skillBar == null) return;
 
+            var barFrame = hudRoot.transform.Find("SkillBarFrame");
+            if (barFrame == null) return;
+
             for (int i = 0; i < skillBar.Count; i++)
             {
                 var skill = skillBar.GetSkill(i);
                 var def = skill.Definition;
                 if (def == null) continue;
 
-                float slotWidth = 0.8f / Mathf.Max(skillBar.Count, 1);
-                float xStart = 0.1f + i * slotWidth;
+                float slotWidth = 0.95f / Mathf.Max(skillBar.Count, 1);
+                float xStart = 0.025f + i * slotWidth;
 
-                var skillObj = UIBuilder.CreateTextAnchored($"Skill_{i}", hudRoot.transform,
-                    "", 13, Color.white,
-                    new Vector2(xStart, 0.01f), new Vector2(xStart + slotWidth, 0.1f),
+                bool ready = skill.currentCooldown <= 0;
+                Color slotColor = ready ? UIBuilder.NeonCyan : UIBuilder.TextDim;
+
+                var skillObj = UIBuilder.CreateTextAnchored($"Skill_{i}", barFrame.transform,
+                    "", 13, slotColor,
+                    new Vector2(xStart, 0), new Vector2(xStart + slotWidth, 1),
                     new Vector2(4, 2), new Vector2(-4, -2),
                     TextAnchor.MiddleCenter);
 
                 var uiText = skillObj.GetComponent<Text>();
-                string cdText = skill.currentCooldown > 0 ? $" {skill.currentCooldown:F1}s" : " Ready";
+                string cdText = ready ? " READY" : $" {skill.currentCooldown:F1}s";
                 uiText.text = $"[{i + 1}] {def.name}{cdText}";
-                uiText.color = skill.currentCooldown > 0 ? UIBuilder.TextDim : UIBuilder.TextWhite;
                 skillTexts.Add(uiText);
             }
         }
@@ -137,32 +140,33 @@ namespace FitRogue.UI
             for (int i = 0; i < players.Length; i++)
             {
                 var p = players[i];
-                string prefix = players.Length > 1 ? $"P{i + 1}: " : "";
+                string prefix = players.Length > 1 ? $"P{i + 1} " : "";
                 float hpPercent = p.maxHp > 0 ? p.currentHp / p.maxHp : 0f;
                 hpDisplay += $"{prefix}HP {Mathf.RoundToInt(p.currentHp)}/{Mathf.RoundToInt(p.maxHp)} ({Mathf.RoundToInt(hpPercent * 100)}%)\n";
             }
             hpText.text = hpDisplay.TrimEnd('\n');
 
-            // Color based on HP
+            // HP color: green → yellow → red
             if (players[0] != null)
             {
                 float hpPct = players[0].maxHp > 0 ? players[0].currentHp / players[0].maxHp : 1f;
-                hpText.color = Color.Lerp(Color.red, Color.green, hpPct);
+                if (hpPct > 0.5f)
+                    hpText.color = Color.Lerp(UIBuilder.NeonYellow, UIBuilder.NeonGreen, (hpPct - 0.5f) * 2f);
+                else
+                    hpText.color = Color.Lerp(UIBuilder.Danger, UIBuilder.NeonYellow, hpPct * 2f);
             }
 
-            // Update wave
             var gm = GameManager.Instance;
             if (gm != null)
             {
-                waveText.text = $"Wave {gm.currentWaveIndex + 1}";
+                waveText.text = $"WAVE {gm.currentWaveIndex + 1}";
                 var level = ConfigManager.Instance?.GetLevel(gm.currentLevelIndex);
                 levelText.text = level != null ? level.name : "";
             }
 
-            // Update score
             if (players[0] != null)
             {
-                scoreText.text = $"Score: {players[0].score}";
+                scoreText.text = $"{players[0].score}";
             }
         }
 

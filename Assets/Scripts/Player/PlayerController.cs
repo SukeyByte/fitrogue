@@ -8,15 +8,34 @@ namespace FitRogue.Player
     {
         private PlayerEntity entity;
         private SpriteRenderer spriteRenderer;
+        private Rigidbody2D rb;
         private float moveSpeed;
         private IInputProvider inputProvider;
+        private Vector2 lastMoveDir = Vector2.right;
+        private bool isKnockedBack;
 
         public System.Action<PlayerController, int> OnSkillActivated;
+
+        public Vector2 FacingDirection => lastMoveDir;
+        public bool IsKnockedBack => isKnockedBack;
 
         private void Awake()
         {
             entity = GetComponent<PlayerEntity>();
             spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
+
+            // Physics setup
+            rb = gameObject.AddComponent<Rigidbody2D>();
+            rb.gravityScale = 0f;
+            rb.freezeRotation = true;
+            rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            rb.bodyType = RigidbodyType2D.Dynamic;
+
+            var collider = gameObject.AddComponent<CircleCollider2D>();
+            collider.radius = 0.4f;
+            collider.isTrigger = false;
+
+            gameObject.layer = 8; // Player layer
         }
 
         public void Initialize(int playerIndex)
@@ -65,14 +84,33 @@ namespace FitRogue.Player
 
         private void HandleMovement()
         {
+            if (isKnockedBack) return;
             if (inputProvider == null || !inputProvider.IsAvailable())
                 return;
 
             var delta = inputProvider.GetMovementDelta();
             if (delta.sqrMagnitude < 0.0001f) return;
 
-            var movement = (Vector3)delta * moveSpeed * Time.deltaTime;
-            transform.position += movement;
+            var movement = (Vector2)delta * moveSpeed * Time.deltaTime;
+            rb.MovePosition(rb.position + movement);
+
+            // Track facing direction
+            if (delta.x != 0 || delta.y != 0)
+                lastMoveDir = delta.normalized;
+        }
+
+        public void ApplyKnockback(Vector2 direction, float force, float duration)
+        {
+            if (isKnockedBack) return;
+            isKnockedBack = true;
+            rb.velocity = direction * force;
+            Invoke(nameof(EndKnockback), duration);
+        }
+
+        private void EndKnockback()
+        {
+            isKnockedBack = false;
+            rb.velocity = Vector2.zero;
         }
 
         private void HandleSkillInput()

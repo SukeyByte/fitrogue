@@ -51,6 +51,10 @@ namespace FitRogue.Editor
             CreateUIPanel<FitRogue.UI.PauseMenu>("PauseMenu", canvasObj.transform);
             CreateUIPanel<FitRogue.UI.ResultPanel>("ResultPanel", canvasObj.transform);
             CreateUIPanel<FitRogue.UI.SkillSelectPanel>("SkillSelectPanel", canvasObj.transform);
+            CreateUIPanel<FitRogue.UI.ModeSelectPanel>("ModeSelectPanel", canvasObj.transform);
+            CreateUIPanel<FitRogue.UI.SettingsPanel>("SettingsPanel", canvasObj.transform);
+            CreateUIPanel<FitRogue.UI.DailyRecPanel>("DailyRecPanel", canvasObj.transform);
+            CreateUIPanel<FitRogue.UI.TrainingRecordPanel>("TrainingRecordPanel", canvasObj.transform);
 
             // Player Container
             new GameObject("Players");

@@ -30,62 +30,33 @@ namespace FitRogue.UI
 
         private void CreatePanel()
         {
-            // Dark overlay
             panelRoot = UIBuilder.CreatePanel("PauseMenu", transform, UIBuilder.OverlayBg);
+            UIBuilder.AddScanLines(panelRoot.transform);
 
-            // Title
-            UIBuilder.CreateTextAnchored("Title", panelRoot.transform,
-                "PAUSED", 42, UIBuilder.TextWhite,
-                new Vector2(0, 0.65f), new Vector2(1, 0.85f),
-                Vector2.zero, Vector2.zero,
-                TextAnchor.MiddleCenter, FontStyle.Bold);
+            // Neon paused title
+            UIBuilder.CreateNeonTitle("Title", panelRoot.transform,
+                "PAUSED", 48, UIBuilder.NeonCyan,
+                new Vector2(0, 0.65f), new Vector2(1, 0.82f));
+            UIBuilder.CreateTitleDecor(panelRoot.transform, 0.65f, UIBuilder.NeonCyan);
+
+            UIBuilder.CreateDivider("Div1", panelRoot.transform, 0.60f, 0.003f,
+                new Color(UIBuilder.NeonCyan.r, UIBuilder.NeonCyan.g, UIBuilder.NeonCyan.b, 0.2f));
 
             // Buttons
-            CreateMenuButton("Resume", "1  Resume", 0.5f, () => { Hide(); GameManager.Instance.SetState(GameState.Playing); });
-            CreateMenuButton("Restart", "2  Restart", 0.38f, () => { Hide(); GameManager.Instance.StartNewGame(); });
-            CreateMenuButton("Quit", "3  Main Menu", 0.26f, () => { Hide(); GameManager.Instance.SetState(GameState.Menu); });
-        }
+            UIBuilder.CreateNeonButton("Resume", "[ 1 ]  RESUME", panelRoot.transform,
+                0.50f, 0.065f, 0.22f, 0.78f,
+                () => { Hide(); GameManager.Instance.SetState(GameState.Playing); },
+                UIBuilder.NeonGreen);
 
-        private void CreateMenuButton(string name, string text, float center, UnityEngine.Events.UnityAction onClick)
-        {
-            var btnObj = new GameObject(name);
-            btnObj.transform.SetParent(panelRoot.transform, false);
+            UIBuilder.CreateNeonButton("Restart", "[ 2 ]  RESTART", panelRoot.transform,
+                0.38f, 0.065f, 0.22f, 0.78f,
+                () => { Hide(); GameManager.Instance.StartNewGame(); },
+                UIBuilder.NeonYellow);
 
-            var rect = btnObj.AddComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.3f, center - 0.04f);
-            rect.anchorMax = new Vector2(0.7f, center + 0.04f);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-
-            var bg = btnObj.AddComponent<Image>();
-            bg.color = UIBuilder.ButtonBg;
-
-            var button = btnObj.AddComponent<Button>();
-            button.onClick.AddListener(onClick);
-            var colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.2f, 1.2f, 1.2f);
-            button.colors = colors;
-
-            var textObj = new GameObject("Text");
-            textObj.transform.SetParent(btnObj.transform, false);
-
-            var textRect = textObj.AddComponent<RectTransform>();
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = Vector2.zero;
-            textRect.offsetMax = Vector2.zero;
-
-            var uiText = textObj.AddComponent<Text>();
-            uiText.text = text;
-            uiText.font = UIBuilder.GetFont();
-            uiText.fontSize = 22;
-            uiText.color = UIBuilder.TextWhite;
-            uiText.alignment = TextAnchor.MiddleCenter;
-
-            var outline = textObj.AddComponent<Outline>();
-            outline.effectColor = new Color(0, 0, 0, 0.4f);
-            outline.effectDistance = new Vector2(1, -1);
+            UIBuilder.CreateNeonButton("Quit", "[ 3 ]  MAIN MENU", panelRoot.transform,
+                0.26f, 0.065f, 0.22f, 0.78f,
+                () => { Hide(); GameManager.Instance.ReturnToMenu(); },
+                UIBuilder.Danger);
         }
 
         public void Show()
@@ -133,7 +104,7 @@ namespace FitRogue.UI
             else if (Input.GetKeyDown(KeyCode.Alpha3))
             {
                 Hide();
-                GameManager.Instance.SetState(GameState.Menu);
+                GameManager.Instance.ReturnToMenu();
             }
         }
     }

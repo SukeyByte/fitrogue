@@ -34,78 +34,56 @@ namespace FitRogue.UI
         private void CreatePanel()
         {
             panelRoot = UIBuilder.CreatePanel("ResultPanel", transform, UIBuilder.OverlayBg);
+            UIBuilder.AddScanLines(panelRoot.transform);
 
-            // Title
-            var titleObj = UIBuilder.CreateTextAnchored("Title", panelRoot.transform,
-                "", 40, UIBuilder.Gold,
-                new Vector2(0, 0.75f), new Vector2(1, 0.92f),
-                Vector2.zero, Vector2.zero,
-                TextAnchor.MiddleCenter, FontStyle.Bold);
+            // Title (set dynamically)
+            var titleObj = UIBuilder.CreateNeonTitle("Title", panelRoot.transform,
+                "", 44, UIBuilder.NeonCyan,
+                new Vector2(0, 0.76f), new Vector2(1, 0.92f));
             titleText = titleObj.GetComponent<Text>();
 
-            // Stats background
-            UIBuilder.CreatePanelAnchored("StatsBg", panelRoot.transform,
-                new Vector2(0.15f, 0.2f), new Vector2(0.85f, 0.72f),
+            // Stats frame
+            var statsFrame = UIBuilder.CreateNeonFrame("StatsFrame", panelRoot.transform,
+                new Vector2(0.12f, 0.22f), new Vector2(0.88f, 0.72f),
                 Vector2.zero, Vector2.zero,
-                new Color(0.05f, 0.05f, 0.08f, 0.8f));
+                new Color(UIBuilder.NeonCyan.r, UIBuilder.NeonCyan.g, UIBuilder.NeonCyan.b, 0.12f),
+                UIBuilder.BgDark);
 
-            // Stats text
-            var statsObj = UIBuilder.CreateTextAnchored("Stats", panelRoot.transform,
+            var statsObj = UIBuilder.CreateTextAnchored("Stats", statsFrame.transform,
                 "", 16, UIBuilder.TextWhite,
-                new Vector2(0.15f, 0.2f), new Vector2(0.85f, 0.72f),
-                new Vector2(20, 10), new Vector2(-20, -10),
+                new Vector2(0, 0), new Vector2(1, 1),
+                new Vector2(24, 12), new Vector2(-24, -12),
                 TextAnchor.MiddleCenter);
             statsText = statsObj.GetComponent<Text>();
 
             // Buttons
-            CreateButton("BtnRetry", "1  Play Again", 0.11f, () => { Hide(); GameManager.Instance.StartNewGame(); });
-            CreateButton("BtnMenu", "2  Main Menu", 0.01f, () => { Hide(); GameManager.Instance.SetState(GameState.Menu); });
-        }
+            UIBuilder.CreateNeonButton("BtnRetry", "[ 1 ]  PLAY AGAIN", panelRoot.transform,
+                0.10f, 0.065f, 0.22f, 0.78f,
+                () => { Hide(); GameManager.Instance.StartNewGame(); },
+                UIBuilder.NeonGreen);
 
-        private void CreateButton(string name, string text, float bottom, UnityEngine.Events.UnityAction onClick)
-        {
-            var btnObj = new GameObject(name);
-            btnObj.transform.SetParent(panelRoot.transform, false);
-
-            var rect = btnObj.AddComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.3f, bottom);
-            rect.anchorMax = new Vector2(0.7f, bottom + 0.07f);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-
-            var bg = btnObj.AddComponent<Image>();
-            bg.color = UIBuilder.ButtonBg;
-
-            var button = btnObj.AddComponent<Button>();
-            button.onClick.AddListener(onClick);
-            var colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.2f, 1.2f, 1.2f);
-            button.colors = colors;
-
-            var textObj = new GameObject("Text");
-            textObj.transform.SetParent(btnObj.transform, false);
-
-            var textRect = textObj.AddComponent<RectTransform>();
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = Vector2.zero;
-            textRect.offsetMax = Vector2.zero;
-
-            var uiText = textObj.AddComponent<Text>();
-            uiText.text = text;
-            uiText.font = UIBuilder.GetFont();
-            uiText.fontSize = 22;
-            uiText.color = UIBuilder.TextWhite;
-            uiText.alignment = TextAnchor.MiddleCenter;
+            UIBuilder.CreateNeonButton("BtnMenu", "[ 2 ]  MAIN MENU", panelRoot.transform,
+                0.02f, 0.065f, 0.22f, 0.78f,
+                () => { Hide(); GameManager.Instance.ReturnToMenu(); },
+                UIBuilder.TextDim);
         }
 
         public void Show(RunSnapshot snapshot, bool isVictory)
         {
             panelRoot.SetActive(true);
 
+            // Update title glow color based on result
             titleText.text = isVictory ? "VICTORY!" : "GAME OVER";
-            titleText.color = isVictory ? UIBuilder.Gold : new Color(1f, 0.3f, 0.3f);
+            Color titleColor = isVictory ? UIBuilder.NeonGreen : UIBuilder.Danger;
+            titleText.color = titleColor;
+
+            // Update title glow outlines
+            var outlines = titleText.GetComponents<Outline>();
+            foreach (var outline in outlines)
+            {
+                var c = outline.effectColor;
+                outline.effectColor = new Color(titleColor.r, titleColor.g, titleColor.b, c.a);
+            }
 
             float calories = 0f;
             var gm = GameManager.Instance;
@@ -129,10 +107,10 @@ namespace FitRogue.UI
             string stats = "";
             if (snapshot != null)
             {
-                stats += $"Kills: {snapshot.totalKills}\n";
-                stats += $"Damage Dealt: {Mathf.RoundToInt(snapshot.totalDamageDealt)}\n";
-                stats += $"Damage Taken: {Mathf.RoundToInt(snapshot.totalDamageTaken)}\n";
-                stats += $"Calories: {calories:F1}\n";
+                stats += $"Kills:  {snapshot.totalKills}\n";
+                stats += $"Damage Dealt:  {Mathf.RoundToInt(snapshot.totalDamageDealt)}\n";
+                stats += $"Damage Taken:  {Mathf.RoundToInt(snapshot.totalDamageTaken)}\n";
+                stats += $"Calories:  {calories:F1}\n";
                 stats += $"\nSkill Usage:\n";
                 foreach (var kvp in snapshot.skillUsageCount)
                 {
@@ -163,7 +141,7 @@ namespace FitRogue.UI
             else if (Input.GetKeyDown(KeyCode.Alpha2))
             {
                 Hide();
-                GameManager.Instance.SetState(GameState.Menu);
+                GameManager.Instance.ReturnToMenu();
             }
         }
 
