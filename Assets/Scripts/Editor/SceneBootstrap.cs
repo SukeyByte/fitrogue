@@ -70,6 +70,7 @@ namespace FitRogue.Editor
             var obj = new GameObject(name);
             obj.transform.SetParent(parent, false);
             var rect = obj.GetComponent<RectTransform>();
+            if (rect == null) rect = obj.AddComponent<RectTransform>();
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
