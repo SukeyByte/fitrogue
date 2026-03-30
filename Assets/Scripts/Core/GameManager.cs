@@ -48,6 +48,10 @@ namespace FitRogue.Core
         private CalibrationManager calibrationManager;
         private CameraPreviewUI cameraPreviewUI;
 
+        // Loading overlay
+        private UnityEngine.UI.Text loadingStatusText;
+        private GameObject loadingOverlay;
+
         // UI Panels
         private MainMenuPanel mainMenuPanel;
         private HUDController hudController;
@@ -195,12 +199,61 @@ namespace FitRogue.Core
         public void StartGame(GameMode mode)
         {
             gameMode = mode;
+            StartCoroutine(StartGameRoutine());
+        }
+
+        private IEnumerator StartGameRoutine()
+        {
+            // 1. Show loading screen
+            SetState(GameState.Calibration);
+            CreateLoadingOverlay();
+            SetLoadingStatus("正在初始化...");
+
+            // 2. Create all sub-managers + camera components
             InitializeSubManagers();
 
+            // 3. Initialize camera + MediaPipe
+            SetLoadingStatus("正在启动摄像头...");
+            yield return InitializeCameraSystem();
+
+            if (mediaPipeSetup != null && mediaPipeSetup.IsInitialized)
+            {
+                // 4. Run calibration
+                CreateCameraPreview();
+                SetLoadingStatus("请站到摄像头前...");
+                yield return RunCalibration();
+
+                if (calibrationManager.Stage == CalibrationStage.Complete)
+                {
+                    SetLoadingStatus("校准完成！即将开始...");
+                    yield return new WaitForSeconds(0.5f);
+                }
+            }
+
+            // 5. Remove loading overlay
+            DestroyLoadingOverlay();
+
+            // 6. Generate skill pool
             var poolGen = new SkillPoolGenerator();
             currentSkillPool = poolGen.Generate(playerInjuries);
 
-            playerSpawner.SpawnPlayers(mode);
+            // 7. Spawn players (MediaPipe is already ready, so spawner will use it)
+            playerSpawner.SpawnPlayers(gameMode);
+
+            // 8. Calibrate player input providers with calibrated hip position
+            if (mediaPipeSetup != null && mediaPipeSetup.IsInitialized
+                && movementMapper != null && movementMapper.IsCalibrated)
+            {
+                var hipCenter = calibrationManager.CalibratedHipCenter;
+                foreach (var pc in FindObjectsOfType<PlayerController>())
+                {
+                    var provider = pc.GetInputProvider() as MediaPipeInputProvider;
+                    if (provider != null)
+                        provider.Calibrate(hipCenter);
+                }
+            }
+
+            // 9. Wire events and start
             WirePlayerEvents();
             StartLevel(0);
         }
@@ -349,54 +402,58 @@ namespace FitRogue.Core
             var mpObj = new GameObject("[MediaPipeSetup]");
             mpObj.transform.SetParent(transform);
             mediaPipeSetup = mpObj.AddComponent<MediaPipeSetup>();
-            mediaPipeSetup.OnInitialized += HandleMediaPipeReady;
-            mediaPipeSetup.OnError += HandleMediaPipeError;
-
-            // Start camera and pose detection
-            StartCoroutine(InitializeCameraSystem());
         }
 
         private IEnumerator InitializeCameraSystem()
         {
-            // Start camera
             cameraManager.StartFrontCamera();
+            SetLoadingStatus("正在启动摄像头...");
             Debug.Log("[GameManager] Camera system starting...");
 
-            // Initialize MediaPipe (loads model, waits for webcam)
+            // Wait a frame for camera to start
+            yield return null;
+
+            SetLoadingStatus("正在加载姿态检测模型...");
             yield return mediaPipeSetup.Initialize();
 
-            if (mediaPipeSetup.IsInitialized)
+            if (!mediaPipeSetup.IsInitialized)
             {
-                // Show camera preview
-                CreateCameraPreview();
+                Debug.LogWarning("[GameManager] MediaPipe init failed — keyboard only");
+                SetLoadingStatus("摄像头未就绪，使用键盘控制");
+                yield return new WaitForSeconds(1f);
             }
         }
 
-        private void HandleMediaPipeReady()
+        private IEnumerator RunCalibration()
         {
-            Debug.Log("[GameManager] MediaPipe ready — starting auto-calibration");
-
-            // Wire calibration complete to switch players to MediaPipe input
-            calibrationManager.OnCalibrationComplete += HandleCalibrationComplete;
             calibrationManager.StartCalibration();
-        }
 
-        private void HandleMediaPipeError(string error)
-        {
-            Debug.LogWarning($"[GameManager] MediaPipe error: {error} — staying with keyboard input");
-        }
-
-        private void HandleCalibrationComplete(Vector2 hipCenter)
-        {
-            Debug.Log($"[GameManager] Calibration complete — switching players to MediaPipe input");
-
-            // Switch all active players to MediaPipe input
-            var players = FindObjectsOfType<PlayerController>();
-            foreach (var player in players)
+            // Wait for detection
+            SetLoadingStatus("请站到摄像头前...");
+            while (calibrationManager.Stage == CalibrationStage.WaitingForDetection
+                || calibrationManager.Stage == CalibrationStage.Idle)
             {
-                var provider = new MediaPipeInputProvider(player.GetComponent<PlayerEntity>().playerIndex, movementMapper);
-                provider.Calibrate(hipCenter);
-                player.SetInputProvider(provider);
+                yield return null;
+            }
+
+            if (calibrationManager.Stage == CalibrationStage.Stabilizing)
+            {
+                SetLoadingStatus("保持姿势，校准中...请勿移动");
+                while (calibrationManager.Stage == CalibrationStage.Stabilizing)
+                {
+                    yield return null;
+                }
+            }
+
+            if (calibrationManager.Stage == CalibrationStage.Complete)
+            {
+                Debug.Log("[GameManager] Calibration successful");
+            }
+            else if (calibrationManager.Stage == CalibrationStage.Failed)
+            {
+                Debug.LogWarning("[GameManager] Calibration failed — keyboard only");
+                SetLoadingStatus("校准失败，使用键盘控制");
+                yield return new WaitForSeconds(1f);
             }
         }
 
@@ -411,6 +468,57 @@ namespace FitRogue.Core
 
             cameraPreviewUI = previewObj.AddComponent<CameraPreviewUI>();
             cameraPreviewUI.Show();
+        }
+
+        private void CreateLoadingOverlay()
+        {
+            var canvas = FindObjectOfType<Canvas>();
+            if (canvas == null) return;
+
+            loadingOverlay = new GameObject("[LoadingOverlay]");
+            loadingOverlay.transform.SetParent(canvas.transform, false);
+
+            var rect = loadingOverlay.AddComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+
+            // Dark background
+            var bg = loadingOverlay.AddComponent<UnityEngine.UI.Image>();
+            bg.color = new Color(0.02f, 0.02f, 0.08f, 0.95f);
+
+            // Status text
+            var textObj = new GameObject("StatusText");
+            textObj.transform.SetParent(loadingOverlay.transform, false);
+            var textRect = textObj.AddComponent<RectTransform>();
+            textRect.anchorMin = new Vector2(0.1f, 0.4f);
+            textRect.anchorMax = new Vector2(0.9f, 0.6f);
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+
+            loadingStatusText = textObj.AddComponent<UnityEngine.UI.Text>();
+            loadingStatusText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            loadingStatusText.fontSize = 28;
+            loadingStatusText.color = new Color(0.3f, 0.9f, 1f); // cyan
+            loadingStatusText.alignment = TextAnchor.MiddleCenter;
+            loadingStatusText.text = "正在初始化...";
+        }
+
+        private void SetLoadingStatus(string status)
+        {
+            if (loadingStatusText != null)
+                loadingStatusText.text = status;
+        }
+
+        private void DestroyLoadingOverlay()
+        {
+            if (loadingOverlay != null)
+            {
+                Destroy(loadingOverlay);
+                loadingOverlay = null;
+                loadingStatusText = null;
+            }
         }
 
         private void StartLevel(int index)
