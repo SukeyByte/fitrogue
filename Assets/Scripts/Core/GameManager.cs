@@ -7,6 +7,7 @@ using FitRogue.Level;
 using FitRogue.Roguelike;
 using FitRogue.Combat;
 using FitRogue.Camera;
+using FitRogue.Audio;
 using FitRogue.UI;
 
 namespace FitRogue.Core
@@ -50,6 +51,7 @@ namespace FitRogue.Core
 
         // Loading overlay
         private UnityEngine.UI.Text loadingStatusText;
+        private UnityEngine.UI.Image loadingBarFill;
         private GameObject loadingOverlay;
 
         // UI Panels
@@ -402,6 +404,11 @@ namespace FitRogue.Core
             var mpObj = new GameObject("[MediaPipeSetup]");
             mpObj.transform.SetParent(transform);
             mediaPipeSetup = mpObj.AddComponent<MediaPipeSetup>();
+
+            // Audio manager
+            var audioObj = new GameObject("[AudioManager]");
+            audioObj.transform.SetParent(transform);
+            audioObj.AddComponent<AudioManager>();
         }
 
         private IEnumerator InitializeCameraSystem()
@@ -486,29 +493,81 @@ namespace FitRogue.Core
 
             // Dark background
             var bg = loadingOverlay.AddComponent<UnityEngine.UI.Image>();
-            bg.color = new Color(0.02f, 0.02f, 0.08f, 0.95f);
+            bg.color = new Color(0.02f, 0.02f, 0.06f, 0.97f);
+
+            // Title "FIT ROGUE"
+            var titleObj = new GameObject("Title");
+            titleObj.transform.SetParent(loadingOverlay.transform, false);
+            var titleRect = titleObj.AddComponent<RectTransform>();
+            titleRect.anchorMin = new Vector2(0.2f, 0.62f);
+            titleRect.anchorMax = new Vector2(0.8f, 0.72f);
+            titleRect.offsetMin = Vector2.zero;
+            titleRect.offsetMax = Vector2.zero;
+            var titleText = titleObj.AddComponent<UnityEngine.UI.Text>();
+            titleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            titleText.fontSize = 42;
+            titleText.fontStyle = FontStyle.Bold;
+            titleText.color = new Color(0.3f, 0.9f, 1f);
+            titleText.alignment = TextAnchor.MiddleCenter;
+            titleText.text = "FIT ROGUE";
+            var titleOutline = titleObj.AddComponent<Outline>();
+            titleOutline.effectColor = new Color(0.3f, 0.9f, 1f, 0.5f);
+            titleOutline.effectDistance = new Vector2(2, -2);
 
             // Status text
             var textObj = new GameObject("StatusText");
             textObj.transform.SetParent(loadingOverlay.transform, false);
             var textRect = textObj.AddComponent<RectTransform>();
-            textRect.anchorMin = new Vector2(0.1f, 0.4f);
-            textRect.anchorMax = new Vector2(0.9f, 0.6f);
+            textRect.anchorMin = new Vector2(0.15f, 0.45f);
+            textRect.anchorMax = new Vector2(0.85f, 0.55f);
             textRect.offsetMin = Vector2.zero;
             textRect.offsetMax = Vector2.zero;
 
             loadingStatusText = textObj.AddComponent<UnityEngine.UI.Text>();
             loadingStatusText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            loadingStatusText.fontSize = 28;
-            loadingStatusText.color = new Color(0.3f, 0.9f, 1f); // cyan
+            loadingStatusText.fontSize = 22;
+            loadingStatusText.color = new Color(0.6f, 0.8f, 0.9f);
             loadingStatusText.alignment = TextAnchor.MiddleCenter;
             loadingStatusText.text = "正在初始化...";
+
+            // Progress bar background
+            var barBgObj = new GameObject("BarBg");
+            barBgObj.transform.SetParent(loadingOverlay.transform, false);
+            var barBgRect = barBgObj.AddComponent<RectTransform>();
+            barBgRect.anchorMin = new Vector2(0.15f, 0.35f);
+            barBgRect.anchorMax = new Vector2(0.85f, 0.39f);
+            barBgRect.offsetMin = Vector2.zero;
+            barBgRect.offsetMax = Vector2.zero;
+            var barBg = barBgObj.AddComponent<UnityEngine.UI.Image>();
+            barBg.color = new Color(0.1f, 0.1f, 0.15f);
+            var barBgOutline = barBgObj.AddComponent<Outline>();
+            barBgOutline.effectColor = new Color(0.3f, 0.7f, 1f, 0.3f);
+            barBgOutline.effectDistance = new Vector2(1, -1);
+
+            // Progress bar fill
+            var barFillObj = new GameObject("BarFill");
+            barFillObj.transform.SetParent(barBgObj.transform, false);
+            var barFillRect = barFillObj.AddComponent<RectTransform>();
+            barFillRect.anchorMin = Vector2.zero;
+            barFillRect.anchorMax = new Vector2(0.01f, 1f);
+            barFillRect.offsetMin = Vector2.zero;
+            barFillRect.offsetMax = Vector2.zero;
+            var barFill = barFillObj.AddComponent<UnityEngine.UI.Image>();
+            barFill.color = new Color(0.2f, 0.8f, 1f);
         }
 
         private void SetLoadingStatus(string status)
         {
             if (loadingStatusText != null)
                 loadingStatusText.text = status;
+        }
+
+        private void SetLoadingProgress(float progress)
+        {
+            if (loadingBarFill != null)
+            {
+                loadingBarFill.fillAmount = Mathf.Clamp01(progress);
+            }
         }
 
         private void DestroyLoadingOverlay()
