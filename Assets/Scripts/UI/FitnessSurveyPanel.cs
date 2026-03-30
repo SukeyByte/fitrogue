@@ -18,8 +18,21 @@ namespace FitRogue.UI
 
         private void Awake()
         {
+            EnsureStretch();
             CreatePanel();
             Hide();
+        }
+
+        private void EnsureStretch()
+        {
+            var rect = GetComponent<RectTransform>();
+            if (rect != null)
+            {
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+            }
         }
 
         private void CreatePanel()

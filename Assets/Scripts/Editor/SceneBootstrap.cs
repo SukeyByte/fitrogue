@@ -68,7 +68,12 @@ namespace FitRogue.Editor
         private static void CreateUIPanel<T>(string name, Transform parent) where T : Component
         {
             var obj = new GameObject(name);
-            obj.transform.SetParent(parent);
+            obj.transform.SetParent(parent, false);
+            var rect = obj.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
             obj.AddComponent<T>();
         }
     }
