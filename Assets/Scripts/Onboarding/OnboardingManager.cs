@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using FitRogue.Core;
 using FitRogue.Player;
 using FitRogue.UI;
@@ -65,7 +66,7 @@ namespace FitRogue.Onboarding
                     ShowFitnessSurvey();
                     break;
                 case OnboardingStep.InjurySelect:
-                    ShowFitnessSurvey(); // Re-use survey panel for injury selection
+                    ShowFitnessSurvey();
                     break;
                 case OnboardingStep.MovementTutorial:
                     ShowMovementTutorial();
@@ -82,30 +83,44 @@ namespace FitRogue.Onboarding
             }
         }
 
+        private Canvas FindParentCanvas()
+        {
+            var canvas = GetComponentInParent<Canvas>();
+            if (canvas != null) return canvas;
+            // Fallback: find any canvas
+            return FindObjectOfType<Canvas>();
+        }
+
+        private Transform GetCanvasTransform()
+        {
+            var canvas = FindParentCanvas();
+            return canvas != null ? canvas.transform : transform;
+        }
+
         private void ShowWelcome()
         {
-            welcomeRoot = new GameObject("WelcomePanel");
-            welcomeRoot.transform.SetParent(transform);
+            if (welcomeRoot != null) Destroy(welcomeRoot);
 
-            var titleObj = new GameObject("WelcomeTitle");
-            titleObj.transform.SetParent(welcomeRoot.transform);
-            titleObj.transform.localPosition = new Vector3(0, 2f, 0);
-            var titleTM = titleObj.AddComponent<TextMesh>();
-            titleTM.text = "Welcome to FitRogue!";
-            titleTM.fontSize = 28;
-            titleTM.color = Color.yellow;
-            titleTM.alignment = TextAlignment.Center;
-            titleTM.anchor = TextAnchor.MiddleCenter;
+            var canvasT = GetCanvasTransform();
+            welcomeRoot = UIBuilder.CreatePanel("WelcomePanel", canvasT, UIBuilder.OverlayBg);
 
-            var instrObj = new GameObject("WelcomeInstruction");
-            instrObj.transform.SetParent(welcomeRoot.transform);
-            instrObj.transform.localPosition = new Vector3(0, 0, 0);
-            var instrTM = instrObj.AddComponent<TextMesh>();
-            instrTM.text = "Press SPACE to begin setup";
-            instrTM.fontSize = 18;
-            instrTM.color = Color.white;
-            instrTM.alignment = TextAlignment.Center;
-            instrTM.anchor = TextAnchor.MiddleCenter;
+            UIBuilder.CreateTextAnchored("WelcomeTitle", welcomeRoot.transform,
+                "Welcome to FitRogue!", 36, UIBuilder.Gold,
+                new Vector2(0, 0.55f), new Vector2(1, 0.75f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
+
+            UIBuilder.CreateTextAnchored("WelcomeSub", welcomeRoot.transform,
+                "A Fitness Roguelike Adventure", 18, UIBuilder.TextDim,
+                new Vector2(0, 0.4f), new Vector2(1, 0.55f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter, FontStyle.Italic);
+
+            UIBuilder.CreateTextAnchored("WelcomeInstruction", welcomeRoot.transform,
+                "Press SPACE to begin setup", 20, UIBuilder.TextWhite,
+                new Vector2(0, 0.2f), new Vector2(1, 0.35f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter);
         }
 
         private void ShowFitnessSurvey()
@@ -113,7 +128,7 @@ namespace FitRogue.Onboarding
             if (fitnessSurveyPanel == null)
             {
                 var obj = new GameObject("FitnessSurveyPanel");
-                obj.transform.SetParent(transform);
+                obj.transform.SetParent(GetCanvasTransform(), false);
                 fitnessSurveyPanel = obj.AddComponent<FitnessSurveyPanel>();
             }
             fitnessSurveyPanel.Show(this);
@@ -124,7 +139,7 @@ namespace FitRogue.Onboarding
             if (movementTutorial == null)
             {
                 var obj = new GameObject("MovementTutorial");
-                obj.transform.SetParent(transform);
+                obj.transform.SetParent(GetCanvasTransform(), false);
                 movementTutorial = obj.AddComponent<MovementTutorial>();
             }
             movementTutorial.Show(this);
@@ -135,7 +150,7 @@ namespace FitRogue.Onboarding
             if (moveTutorial == null)
             {
                 var obj = new GameObject("MoveTutorial");
-                obj.transform.SetParent(transform);
+                obj.transform.SetParent(GetCanvasTransform(), false);
                 moveTutorial = obj.AddComponent<MoveTutorial>();
             }
             moveTutorial.Show(this);
@@ -146,7 +161,7 @@ namespace FitRogue.Onboarding
             if (practiceBattle == null)
             {
                 var obj = new GameObject("PracticeBattle");
-                obj.transform.SetParent(transform);
+                obj.transform.SetParent(GetCanvasTransform(), false);
                 practiceBattle = obj.AddComponent<PracticeBattle>();
             }
             practiceBattle.Show(this);
@@ -154,7 +169,7 @@ namespace FitRogue.Onboarding
 
         private void HideAllPanels()
         {
-            if (welcomeRoot != null) Destroy(welcomeRoot);
+            if (welcomeRoot != null) welcomeRoot.SetActive(false);
             if (fitnessSurveyPanel != null) fitnessSurveyPanel.Hide();
             if (movementTutorial != null) movementTutorial.Hide();
             if (moveTutorial != null) moveTutorial.Hide();
@@ -181,7 +196,6 @@ namespace FitRogue.Onboarding
 
             Debug.Log("[Onboarding] Complete! Profile saved.");
 
-            // Return to main menu
             GameManager.Instance.SetState(GameState.Menu);
         }
 

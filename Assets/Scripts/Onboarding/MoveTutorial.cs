@@ -1,13 +1,15 @@
 using UnityEngine;
+using UnityEngine.UI;
 using FitRogue.Core;
+using FitRogue.UI;
 
 namespace FitRogue.Onboarding
 {
     public class MoveTutorial : MonoBehaviour
     {
         private GameObject tutorialRoot;
-        private TextMesh directionText;
-        private TextMesh instructionText;
+        private Text directionText;
+        private Text instructionText;
         private OnboardingManager onboardingManager;
         private int currentStep;
         private bool isActive;
@@ -23,36 +25,33 @@ namespace FitRogue.Onboarding
 
         private void CreateTutorial()
         {
-            tutorialRoot = new GameObject("MoveTutorial");
-            tutorialRoot.transform.SetParent(transform);
+            tutorialRoot = UIBuilder.CreatePanel("MoveTutorialPanel", transform, UIBuilder.OverlayBg);
 
-            var dirObj = new GameObject("Direction");
-            dirObj.transform.SetParent(tutorialRoot.transform);
-            dirObj.transform.localPosition = new Vector3(0, 2f, 0);
-            directionText = dirObj.AddComponent<TextMesh>();
-            directionText.fontSize = 32;
-            directionText.color = Color.cyan;
-            directionText.alignment = TextAlignment.Center;
-            directionText.anchor = TextAnchor.MiddleCenter;
+            UIBuilder.CreateTextAnchored("Title", tutorialRoot.transform,
+                "Move Tutorial", 28, UIBuilder.Gold,
+                new Vector2(0, 0.8f), new Vector2(1, 0.92f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
 
-            var instrObj = new GameObject("Instruction");
-            instrObj.transform.SetParent(tutorialRoot.transform);
-            instrObj.transform.localPosition = new Vector3(0, 0, 0);
-            instructionText = instrObj.AddComponent<TextMesh>();
-            instructionText.fontSize = 18;
-            instructionText.color = Color.white;
-            instructionText.alignment = TextAlignment.Center;
-            instructionText.anchor = TextAnchor.MiddleCenter;
+            var dirObj = UIBuilder.CreateTextAnchored("Direction", tutorialRoot.transform,
+                "", 40, UIBuilder.Accent,
+                new Vector2(0.1f, 0.5f), new Vector2(0.9f, 0.75f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
+            directionText = dirObj.GetComponent<Text>();
 
-            var skipObj = new GameObject("SkipHint");
-            skipObj.transform.SetParent(tutorialRoot.transform);
-            skipObj.transform.localPosition = new Vector3(0, -2.5f, 0);
-            var skipTM = skipObj.AddComponent<TextMesh>();
-            skipTM.text = "Press SPACE to skip";
-            skipTM.fontSize = 12;
-            skipTM.color = Color.gray;
-            skipTM.alignment = TextAlignment.Center;
-            skipTM.anchor = TextAnchor.MiddleCenter;
+            var instrObj = UIBuilder.CreateTextAnchored("Instruction", tutorialRoot.transform,
+                "", 20, UIBuilder.TextWhite,
+                new Vector2(0.1f, 0.25f), new Vector2(0.9f, 0.5f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter);
+            instructionText = instrObj.GetComponent<Text>();
+
+            UIBuilder.CreateTextAnchored("SkipHint", tutorialRoot.transform,
+                "Press SPACE to skip", 14, UIBuilder.TextDim,
+                new Vector2(0.1f, 0.05f), new Vector2(0.9f, 0.18f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter);
         }
 
         public void Show(OnboardingManager manager)

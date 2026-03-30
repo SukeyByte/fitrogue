@@ -1,14 +1,16 @@
 using UnityEngine;
+using UnityEngine.UI;
 using FitRogue.Core;
+using FitRogue.UI;
 
 namespace FitRogue.Onboarding
 {
     public class MovementTutorial : MonoBehaviour
     {
         private GameObject tutorialRoot;
-        private TextMesh actionText;
-        private TextMesh countText;
-        private TextMesh instructionText;
+        private Text actionText;
+        private Text countText;
+        private Text instructionText;
         private OnboardingManager onboardingManager;
         private int completedCount;
         private int requiredCount = 3;
@@ -31,49 +33,40 @@ namespace FitRogue.Onboarding
 
         private void CreateTutorial()
         {
-            tutorialRoot = new GameObject("MovementTutorial");
-            tutorialRoot.transform.SetParent(transform);
+            tutorialRoot = UIBuilder.CreatePanel("MovementTutorialPanel", transform, UIBuilder.OverlayBg);
 
-            // Action name
-            var actionObj = new GameObject("ActionName");
-            actionObj.transform.SetParent(tutorialRoot.transform);
-            actionObj.transform.localPosition = new Vector3(0, 3f, 0);
-            actionText = actionObj.AddComponent<TextMesh>();
-            actionText.fontSize = 28;
-            actionText.color = Color.yellow;
-            actionText.alignment = TextAlignment.Center;
-            actionText.anchor = TextAnchor.MiddleCenter;
+            UIBuilder.CreateTextAnchored("Title", tutorialRoot.transform,
+                "Movement Tutorial", 28, UIBuilder.Gold,
+                new Vector2(0, 0.8f), new Vector2(1, 0.92f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
 
-            // Count
-            var countObj = new GameObject("Count");
-            countObj.transform.SetParent(tutorialRoot.transform);
-            countObj.transform.localPosition = new Vector3(0, 1f, 0);
-            countText = countObj.AddComponent<TextMesh>();
-            countText.fontSize = 24;
-            countText.color = Color.green;
-            countText.alignment = TextAlignment.Center;
-            countText.anchor = TextAnchor.MiddleCenter;
+            var actionObj = UIBuilder.CreateTextAnchored("ActionName", tutorialRoot.transform,
+                "", 32, UIBuilder.Accent,
+                new Vector2(0.1f, 0.55f), new Vector2(0.9f, 0.75f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
+            actionText = actionObj.GetComponent<Text>();
 
-            // Instruction
-            var instrObj = new GameObject("Instruction");
-            instrObj.transform.SetParent(tutorialRoot.transform);
-            instrObj.transform.localPosition = new Vector3(0, -1f, 0);
-            instructionText = instrObj.AddComponent<TextMesh>();
-            instructionText.fontSize = 16;
-            instructionText.color = Color.white;
-            instructionText.alignment = TextAlignment.Center;
-            instructionText.anchor = TextAnchor.MiddleCenter;
+            var countObj = UIBuilder.CreateTextAnchored("Count", tutorialRoot.transform,
+                "", 28, Color.green,
+                new Vector2(0.1f, 0.35f), new Vector2(0.9f, 0.55f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter);
+            countText = countObj.GetComponent<Text>();
 
-            // Skip hint
-            var skipObj = new GameObject("SkipHint");
-            skipObj.transform.SetParent(tutorialRoot.transform);
-            skipObj.transform.localPosition = new Vector3(0, -3f, 0);
-            var skipTM = skipObj.AddComponent<TextMesh>();
-            skipTM.text = "Press SPACE to skip / simulate completion";
-            skipTM.fontSize = 12;
-            skipTM.color = Color.gray;
-            skipTM.alignment = TextAlignment.Center;
-            skipTM.anchor = TextAnchor.MiddleCenter;
+            var instrObj = UIBuilder.CreateTextAnchored("Instruction", tutorialRoot.transform,
+                "", 18, UIBuilder.TextWhite,
+                new Vector2(0.1f, 0.18f), new Vector2(0.9f, 0.35f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter);
+            instructionText = instrObj.GetComponent<Text>();
+
+            UIBuilder.CreateTextAnchored("SkipHint", tutorialRoot.transform,
+                "Press SPACE to skip / simulate completion", 14, UIBuilder.TextDim,
+                new Vector2(0.1f, 0.05f), new Vector2(0.9f, 0.15f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter);
         }
 
         public void Show(OnboardingManager manager)
@@ -106,7 +99,6 @@ namespace FitRogue.Onboarding
         {
             if (!isActive) return;
 
-            // SPACE simulates a completed action (for testing without MediaPipe)
             if (Input.GetKeyDown(KeyCode.Space))
             {
                 completedCount++;

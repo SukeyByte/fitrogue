@@ -1,16 +1,18 @@
 using UnityEngine;
+using UnityEngine.UI;
 using FitRogue.Core;
 using FitRogue.Combat;
 using FitRogue.Data;
 using FitRogue.Player;
+using FitRogue.UI;
 
 namespace FitRogue.Onboarding
 {
     public class PracticeBattle : MonoBehaviour
     {
         private GameObject battleRoot;
-        private TextMesh statusText;
-        private TextMesh instructionText;
+        private Text statusText;
+        private Text instructionText;
         private OnboardingManager onboardingManager;
         private bool isActive;
         private bool battleStarted;
@@ -23,36 +25,33 @@ namespace FitRogue.Onboarding
 
         private void CreateBattle()
         {
-            battleRoot = new GameObject("PracticeBattle");
-            battleRoot.transform.SetParent(transform);
+            battleRoot = UIBuilder.CreatePanel("PracticeBattlePanel", transform, UIBuilder.OverlayBg);
 
-            var statusObj = new GameObject("Status");
-            statusObj.transform.SetParent(battleRoot.transform);
-            statusObj.transform.localPosition = new Vector3(0, 3f, 0);
-            statusText = statusObj.AddComponent<TextMesh>();
-            statusText.fontSize = 24;
-            statusText.color = Color.yellow;
-            statusText.alignment = TextAlignment.Center;
-            statusText.anchor = TextAnchor.MiddleCenter;
+            UIBuilder.CreateTextAnchored("Title", battleRoot.transform,
+                "Practice Battle", 28, UIBuilder.Gold,
+                new Vector2(0, 0.8f), new Vector2(1, 0.92f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
 
-            var instrObj = new GameObject("Instruction");
-            instrObj.transform.SetParent(battleRoot.transform);
-            instrObj.transform.localPosition = new Vector3(0, 1f, 0);
-            instructionText = instrObj.AddComponent<TextMesh>();
-            instructionText.fontSize = 16;
-            instructionText.color = Color.white;
-            instructionText.alignment = TextAlignment.Center;
-            instructionText.anchor = TextAnchor.MiddleCenter;
+            var statusObj = UIBuilder.CreateTextAnchored("Status", battleRoot.transform,
+                "", 24, UIBuilder.Accent,
+                new Vector2(0.1f, 0.5f), new Vector2(0.9f, 0.75f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
+            statusText = statusObj.GetComponent<Text>();
 
-            var skipObj = new GameObject("SkipHint");
-            skipObj.transform.SetParent(battleRoot.transform);
-            skipObj.transform.localPosition = new Vector3(0, -3f, 0);
-            var skipTM = skipObj.AddComponent<TextMesh>();
-            skipTM.text = "Press SPACE to skip practice";
-            skipTM.fontSize = 12;
-            skipTM.color = Color.gray;
-            skipTM.alignment = TextAlignment.Center;
-            skipTM.anchor = TextAnchor.MiddleCenter;
+            var instrObj = UIBuilder.CreateTextAnchored("Instruction", battleRoot.transform,
+                "", 18, UIBuilder.TextWhite,
+                new Vector2(0.1f, 0.25f), new Vector2(0.9f, 0.5f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter);
+            instructionText = instrObj.GetComponent<Text>();
+
+            UIBuilder.CreateTextAnchored("SkipHint", battleRoot.transform,
+                "Press SPACE to skip practice", 14, UIBuilder.TextDim,
+                new Vector2(0.1f, 0.05f), new Vector2(0.9f, 0.18f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter);
         }
 
         public void Show(OnboardingManager manager)
@@ -90,7 +89,6 @@ namespace FitRogue.Onboarding
                 return;
             }
 
-            // Check if all enemies are dead
             var enemies = FindObjectsOfType<EnemyController>();
             if (enemies.Length == 0)
             {
@@ -102,7 +100,6 @@ namespace FitRogue.Onboarding
                 return;
             }
 
-            // Skip option
             if (Input.GetKeyDown(KeyCode.Space))
             {
                 foreach (var enemy in enemies)
@@ -117,7 +114,6 @@ namespace FitRogue.Onboarding
 
         private void SpawnPracticeEnemies()
         {
-            // Spawn 3 weak practice enemies
             for (int i = 0; i < 3; i++)
             {
                 var enemyObj = new GameObject($"PracticeEnemy_{i}");
@@ -126,7 +122,6 @@ namespace FitRogue.Onboarding
 
                 var controller = enemyObj.AddComponent<EnemyController>();
 
-                // Create weak enemy definition inline
                 var weakDef = new EnemyDefinition
                 {
                     id = "practice",

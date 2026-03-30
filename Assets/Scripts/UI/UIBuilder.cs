@@ -20,20 +20,35 @@ namespace FitRogue.UI
         {
             if (cachedFont != null) return cachedFont;
 
+            // Try Unity built-in fonts
             var fontNames = new[] { "LegacyRuntime.ttf", "Arial.ttf" };
             foreach (var fontName in fontNames)
             {
                 try
                 {
                     cachedFont = Resources.GetBuiltinResource<Font>(fontName);
-                    if (cachedFont != null) return cachedFont;
+                    if (cachedFont != null)
+                    {
+                        Debug.Log($"[UIBuilder] Loaded built-in font: {fontName}");
+                        return cachedFont;
+                    }
                 }
-                catch (System.ArgumentException)
+                catch (System.ArgumentException) { }
+            }
+
+            // Fallback: load system font
+            var osFonts = new[] { "Arial", "Helvetica", "Verdana" };
+            foreach (var osFont in osFonts)
+            {
+                cachedFont = Font.CreateDynamicFontFromOSFont(osFont, 14);
+                if (cachedFont != null)
                 {
-                    // Font not available on this Unity version, try next
+                    Debug.Log($"[UIBuilder] Loaded OS font: {osFont}");
+                    return cachedFont;
                 }
             }
 
+            Debug.LogWarning("[UIBuilder] No font found, using default");
             cachedFont = new Font();
             return cachedFont;
         }
