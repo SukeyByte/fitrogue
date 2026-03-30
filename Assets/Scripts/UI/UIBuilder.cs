@@ -20,14 +20,20 @@ namespace FitRogue.UI
         {
             if (cachedFont != null) return cachedFont;
 
-            var fontNames = new[] { "Arial.ttf", "LegacyRuntime.ttf" };
+            var fontNames = new[] { "LegacyRuntime.ttf", "Arial.ttf" };
             foreach (var fontName in fontNames)
             {
-                cachedFont = Resources.GetBuiltinResource<Font>(fontName);
-                if (cachedFont != null) return cachedFont;
+                try
+                {
+                    cachedFont = Resources.GetBuiltinResource<Font>(fontName);
+                    if (cachedFont != null) return cachedFont;
+                }
+                catch (System.ArgumentException)
+                {
+                    // Font not available on this Unity version, try next
+                }
             }
 
-            // Fallback: create a default font
             cachedFont = new Font();
             return cachedFont;
         }

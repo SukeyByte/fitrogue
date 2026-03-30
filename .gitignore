@@ -27,3 +27,6 @@ Thumbs.db
 
 # Unity package lock (auto-generated)
 Packages/packages-lock.json
+
+# Large installer files
+*.unitypackage
