@@ -8,7 +8,7 @@ namespace FitRogue.Data
         public float baseHp = 100f;
         public int skillSlots = 4;
         public int skillSlotsSingle = 5;
-        public float moveSpeed = 5f;
+        public float moveSpeed = 8f;
         public float hpMultiplierSingle = 1.5f;
         public float moveSpeedSensitivity = 0.1f;
         public float moveDeadZone = 0.02f;

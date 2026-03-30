@@ -1,10 +1,12 @@
 using UnityEngine;
+using System.Collections;
 using System.Collections.Generic;
 using FitRogue.Data;
 using FitRogue.Player;
 using FitRogue.Level;
 using FitRogue.Roguelike;
 using FitRogue.Combat;
+using FitRogue.Camera;
 using FitRogue.UI;
 
 namespace FitRogue.Core
@@ -37,6 +39,14 @@ namespace FitRogue.Core
         private SkillPool currentSkillPool;
         private CombatSystem combatSystem;
         private LevelThemeApplier themeApplier;
+
+        // Camera / Skeleton tracking
+        private MediaPipeSetup mediaPipeSetup;
+        private CameraManager cameraManager;
+        private SkeletonTracker skeletonTracker;
+        private MovementMapper movementMapper;
+        private CalibrationManager calibrationManager;
+        private CameraPreviewUI cameraPreviewUI;
 
         // UI Panels
         private MainMenuPanel mainMenuPanel;
@@ -208,6 +218,14 @@ namespace FitRogue.Core
             if (combatSystem != null) { Destroy(combatSystem.gameObject); combatSystem = null; }
             if (themeApplier != null) { Destroy(themeApplier.gameObject); themeApplier = null; }
 
+            // Shutdown camera & skeleton system
+            if (mediaPipeSetup != null) { mediaPipeSetup.Shutdown(); Destroy(mediaPipeSetup.gameObject); mediaPipeSetup = null; }
+            if (cameraManager != null) { cameraManager.StopCamera(); Destroy(cameraManager.gameObject); cameraManager = null; }
+            if (skeletonTracker != null) { Destroy(skeletonTracker.gameObject); skeletonTracker = null; }
+            if (movementMapper != null) { Destroy(movementMapper.gameObject); movementMapper = null; }
+            if (calibrationManager != null) { Destroy(calibrationManager.gameObject); calibrationManager = null; }
+            if (cameraPreviewUI != null) { Destroy(cameraPreviewUI.gameObject); cameraPreviewUI = null; }
+
             // Destroy all players
             foreach (var p in activePlayers)
             {
@@ -310,6 +328,89 @@ namespace FitRogue.Core
             var themeObj = new GameObject("[LevelThemeApplier]");
             themeObj.transform.SetParent(transform);
             themeApplier = themeObj.AddComponent<LevelThemeApplier>();
+
+            // Camera & Skeleton tracking system
+            var camObj = new GameObject("[CameraManager]");
+            camObj.transform.SetParent(transform);
+            cameraManager = camObj.AddComponent<CameraManager>();
+
+            var skelObj = new GameObject("[SkeletonTracker]");
+            skelObj.transform.SetParent(transform);
+            skeletonTracker = skelObj.AddComponent<SkeletonTracker>();
+
+            var mapperObj = new GameObject("[MovementMapper]");
+            mapperObj.transform.SetParent(transform);
+            movementMapper = mapperObj.AddComponent<MovementMapper>();
+
+            var calibObj = new GameObject("[CalibrationManager]");
+            calibObj.transform.SetParent(transform);
+            calibrationManager = calibObj.AddComponent<CalibrationManager>();
+
+            var mpObj = new GameObject("[MediaPipeSetup]");
+            mpObj.transform.SetParent(transform);
+            mediaPipeSetup = mpObj.AddComponent<MediaPipeSetup>();
+            mediaPipeSetup.OnInitialized += HandleMediaPipeReady;
+            mediaPipeSetup.OnError += HandleMediaPipeError;
+
+            // Start camera and pose detection
+            StartCoroutine(InitializeCameraSystem());
+        }
+
+        private IEnumerator InitializeCameraSystem()
+        {
+            // Start camera
+            cameraManager.StartFrontCamera();
+            Debug.Log("[GameManager] Camera system starting...");
+
+            // Initialize MediaPipe (loads model, waits for webcam)
+            yield return mediaPipeSetup.Initialize();
+
+            if (mediaPipeSetup.IsInitialized)
+            {
+                // Show camera preview
+                CreateCameraPreview();
+            }
+        }
+
+        private void HandleMediaPipeReady()
+        {
+            Debug.Log("[GameManager] MediaPipe ready — starting auto-calibration");
+
+            // Wire calibration complete to switch players to MediaPipe input
+            calibrationManager.OnCalibrationComplete += HandleCalibrationComplete;
+            calibrationManager.StartCalibration();
+        }
+
+        private void HandleMediaPipeError(string error)
+        {
+            Debug.LogWarning($"[GameManager] MediaPipe error: {error} — staying with keyboard input");
+        }
+
+        private void HandleCalibrationComplete(Vector2 hipCenter)
+        {
+            Debug.Log($"[GameManager] Calibration complete — switching players to MediaPipe input");
+
+            // Switch all active players to MediaPipe input
+            var players = FindObjectsOfType<PlayerController>();
+            foreach (var player in players)
+            {
+                var provider = new MediaPipeInputProvider(player.GetComponent<PlayerEntity>().playerIndex, movementMapper);
+                provider.Calibrate(hipCenter);
+                player.SetInputProvider(provider);
+            }
+        }
+
+        private void CreateCameraPreview()
+        {
+            var previewObj = new GameObject("[CameraPreview]");
+            var canvas = FindObjectOfType<Canvas>();
+            if (canvas != null)
+            {
+                previewObj.transform.SetParent(canvas.transform, false);
+            }
+
+            cameraPreviewUI = previewObj.AddComponent<CameraPreviewUI>();
+            cameraPreviewUI.Show();
         }
 
         private void StartLevel(int index)
