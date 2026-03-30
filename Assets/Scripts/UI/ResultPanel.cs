@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using FitRogue.Core;
 using FitRogue.Roguelike;
 using FitRogue.Data;
@@ -8,8 +9,8 @@ namespace FitRogue.UI
     public class ResultPanel : MonoBehaviour
     {
         private GameObject panelRoot;
-        private TextMesh titleText;
-        private TextMesh statsText;
+        private Text titleText;
+        private Text statsText;
 
         private void Awake()
         {
@@ -19,44 +20,42 @@ namespace FitRogue.UI
 
         private void CreatePanel()
         {
-            panelRoot = new GameObject("ResultPanel");
-            panelRoot.transform.SetParent(transform);
+            panelRoot = UIBuilder.CreatePanel("ResultPanel", transform, UIBuilder.OverlayBg);
 
             // Title
-            var titleObj = new GameObject("Title");
-            titleObj.transform.SetParent(panelRoot.transform);
-            titleObj.transform.localPosition = new Vector3(0, 3, 0);
-            titleText = titleObj.AddComponent<TextMesh>();
-            titleText.fontSize = 32;
-            titleText.alignment = TextAlignment.Center;
-            titleText.anchor = TextAnchor.MiddleCenter;
+            var titleObj = UIBuilder.CreateTextAnchored("Title", panelRoot.transform,
+                "", 40, UIBuilder.Gold,
+                new Vector2(0, 0.75f), new Vector2(1, 0.92f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
+            titleText = titleObj.GetComponent<Text>();
 
-            // Stats
-            var statsObj = new GameObject("Stats");
-            statsObj.transform.SetParent(panelRoot.transform);
-            statsObj.transform.localPosition = new Vector3(0, 0.5f, 0);
-            statsText = statsObj.AddComponent<TextMesh>();
-            statsText.fontSize = 16;
-            statsText.color = Color.white;
-            statsText.alignment = TextAlignment.Center;
-            statsText.anchor = TextAnchor.MiddleCenter;
+            // Stats background
+            UIBuilder.CreatePanelAnchored("StatsBg", panelRoot.transform,
+                new Vector2(0.15f, 0.2f), new Vector2(0.85f, 0.72f),
+                Vector2.zero, Vector2.zero,
+                new Color(0.05f, 0.05f, 0.08f, 0.8f));
+
+            // Stats text
+            var statsObj = UIBuilder.CreateTextAnchored("Stats", panelRoot.transform,
+                "", 16, UIBuilder.TextWhite,
+                new Vector2(0.15f, 0.2f), new Vector2(0.85f, 0.72f),
+                new Vector2(20, 10), new Vector2(-20, -10),
+                TextAnchor.MiddleCenter);
+            statsText = statsObj.GetComponent<Text>();
 
             // Buttons
-            CreateButton("Retry", "1. Play Again", new Vector3(0, -3, 0));
-            CreateButton("MainMenu", "2. Main Menu", new Vector3(0, -4.5f, 0));
-        }
+            UIBuilder.CreateTextAnchored("BtnRetry", panelRoot.transform,
+                "1  Play Again", 22, UIBuilder.TextWhite,
+                new Vector2(0, 0.06f), new Vector2(1, 0.16f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter, FontStyle.Normal);
 
-        private void CreateButton(string name, string text, Vector3 position)
-        {
-            var btnObj = new GameObject(name);
-            btnObj.transform.SetParent(panelRoot.transform);
-            btnObj.transform.localPosition = position;
-            var tm = btnObj.AddComponent<TextMesh>();
-            tm.text = text;
-            tm.fontSize = 20;
-            tm.color = Color.white;
-            tm.alignment = TextAlignment.Center;
-            tm.anchor = TextAnchor.MiddleCenter;
+            UIBuilder.CreateTextAnchored("BtnMenu", panelRoot.transform,
+                "2  Main Menu", 22, UIBuilder.TextDim,
+                new Vector2(0, -0.04f), new Vector2(1, 0.06f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter, FontStyle.Normal);
         }
 
         public void Show(RunSnapshot snapshot, bool isVictory)
@@ -64,9 +63,8 @@ namespace FitRogue.UI
             panelRoot.SetActive(true);
 
             titleText.text = isVictory ? "VICTORY!" : "GAME OVER";
-            titleText.color = isVictory ? Color.yellow : Color.red;
+            titleText.color = isVictory ? UIBuilder.Gold : new Color(1f, 0.3f, 0.3f);
 
-            // Build stats text
             float calories = 0f;
             var gm = GameManager.Instance;
             if (gm != null)
@@ -103,7 +101,6 @@ namespace FitRogue.UI
             }
             statsText.text = stats.TrimEnd('\n');
 
-            // Save training record
             SaveRecord(snapshot, isVictory, calories);
         }
 

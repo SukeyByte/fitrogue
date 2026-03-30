@@ -16,6 +16,17 @@ namespace FitRogue.Combat
             runTracker = tracker;
         }
 
+        public void RecordDamageTaken(float amount)
+        {
+            if (runTracker != null)
+                runTracker = runTracker.RecordDamageTaken(amount);
+        }
+
+        public RunSnapshot GetSnapshot()
+        {
+            return runTracker?.GetSnapshot();
+        }
+
         public void ExecuteSkill(PlayerController player, int skillIndex)
         {
             var entity = player.GetComponent<PlayerEntity>();

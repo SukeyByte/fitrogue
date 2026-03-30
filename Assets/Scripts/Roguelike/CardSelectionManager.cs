@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using FitRogue.Player;
+using FitRogue.UI;
 
 namespace FitRogue.Roguelike
 {
@@ -11,6 +12,7 @@ namespace FitRogue.Roguelike
         private RewardOption currentReward;
         private SkillPool currentPool;
         private List<SkillInstance> playerSkills;
+        private SkillSelectPanel selectPanel;
 
         public void ShowSelection(SkillPool pool, List<SkillInstance> skills, int waveIndex)
         {
@@ -19,6 +21,12 @@ namespace FitRogue.Roguelike
 
             var generator = new RewardGenerator();
             currentReward = generator.Generate(pool, skills, waveIndex);
+
+            // Show visual panel
+            if (selectPanel == null)
+                selectPanel = FindObjectOfType<SkillSelectPanel>();
+            if (selectPanel != null)
+                selectPanel.Show(currentReward);
 
             Debug.Log("[CardSelection] Selection available. Press 1-3 for new skills, 4-6 for upgrades.");
         }
@@ -65,6 +73,8 @@ namespace FitRogue.Roguelike
         private void CompleteSelection()
         {
             currentReward = null;
+            if (selectPanel != null)
+                selectPanel.Hide();
             OnSelectionComplete?.Invoke();
         }
     }

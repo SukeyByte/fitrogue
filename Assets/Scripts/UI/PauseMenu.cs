@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using FitRogue.Core;
 
 namespace FitRogue.UI
@@ -16,37 +17,61 @@ namespace FitRogue.UI
 
         private void CreatePanel()
         {
-            panelRoot = new GameObject("PauseMenu");
-            panelRoot.transform.SetParent(transform);
+            // Dark overlay
+            panelRoot = UIBuilder.CreatePanel("PauseMenu", transform, UIBuilder.OverlayBg);
 
             // Title
-            var titleObj = new GameObject("Title");
-            titleObj.transform.SetParent(panelRoot.transform);
-            titleObj.transform.localPosition = new Vector3(0, 2, 0);
-            var titleText = titleObj.AddComponent<TextMesh>();
-            titleText.text = "PAUSED";
-            titleText.fontSize = 32;
-            titleText.color = Color.white;
-            titleText.alignment = TextAlignment.Center;
-            titleText.anchor = TextAnchor.MiddleCenter;
+            UIBuilder.CreateTextAnchored("Title", panelRoot.transform,
+                "PAUSED", 42, UIBuilder.TextWhite,
+                new Vector2(0, 0.65f), new Vector2(1, 0.85f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
 
             // Buttons
-            CreateButton("Resume", "1. Resume", new Vector3(0, 0, 0));
-            CreateButton("Restart", "2. Restart", new Vector3(0, -1.5f, 0));
-            CreateButton("Quit", "3. Main Menu", new Vector3(0, -3f, 0));
+            CreateMenuButton("Resume", "1  Resume", 0.5f);
+            CreateMenuButton("Restart", "2  Restart", 0.38f);
+            CreateMenuButton("Quit", "3  Main Menu", 0.26f);
         }
 
-        private void CreateButton(string name, string text, Vector3 position)
+        private void CreateMenuButton(string name, string text, float center)
         {
             var btnObj = new GameObject(name);
-            btnObj.transform.SetParent(panelRoot.transform);
-            btnObj.transform.localPosition = position;
-            var tm = btnObj.AddComponent<TextMesh>();
-            tm.text = text;
-            tm.fontSize = 20;
-            tm.color = Color.white;
-            tm.alignment = TextAlignment.Center;
-            tm.anchor = TextAnchor.MiddleCenter;
+            btnObj.transform.SetParent(panelRoot.transform, false);
+
+            var rect = btnObj.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.3f, center - 0.04f);
+            rect.anchorMax = new Vector2(0.7f, center + 0.04f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+
+            var bg = btnObj.AddComponent<Image>();
+            bg.color = UIBuilder.ButtonBg;
+
+            var button = btnObj.AddComponent<Button>();
+            var colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.2f, 1.2f, 1.2f);
+            button.colors = colors;
+
+            var textObj = new GameObject("Text");
+            textObj.transform.SetParent(btnObj.transform, false);
+
+            var textRect = textObj.AddComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+
+            var uiText = textObj.AddComponent<Text>();
+            uiText.text = text;
+            uiText.font = UIBuilder.GetFont();
+            uiText.fontSize = 22;
+            uiText.color = UIBuilder.TextWhite;
+            uiText.alignment = TextAnchor.MiddleCenter;
+
+            var outline = textObj.AddComponent<Outline>();
+            outline.effectColor = new Color(0, 0, 0, 0.4f);
+            outline.effectDistance = new Vector2(1, -1);
         }
 
         public void Show()
@@ -65,7 +90,6 @@ namespace FitRogue.UI
 
         private void Update()
         {
-            // ESC key triggers pause
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (isVisible)

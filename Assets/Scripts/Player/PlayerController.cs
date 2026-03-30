@@ -11,7 +11,7 @@ namespace FitRogue.Player
         private float moveSpeed;
         private IInputProvider inputProvider;
 
-        public System.Action<PlayerController> OnSkillActivated;
+        public System.Action<PlayerController, int> OnSkillActivated;
 
         private void Awake()
         {
@@ -98,8 +98,7 @@ namespace FitRogue.Player
             var skill = entity.skills[skillIndex];
             if (skill.currentCooldown > 0) return;
 
-            skill.currentCooldown = skill.ActualCooldown;
-            OnSkillActivated?.Invoke(this);
+            OnSkillActivated?.Invoke(this, skillIndex);
         }
 
         private void FixedUpdate()

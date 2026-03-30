@@ -1,8 +1,11 @@
 using UnityEngine;
+using System.Collections.Generic;
 using FitRogue.Data;
 using FitRogue.Player;
 using FitRogue.Level;
 using FitRogue.Roguelike;
+using FitRogue.Combat;
+using FitRogue.UI;
 
 namespace FitRogue.Core
 {
@@ -32,6 +35,18 @@ namespace FitRogue.Core
         private PlayerSpawner playerSpawner;
         private CardSelectionManager cardSelectionManager;
         private SkillPool currentSkillPool;
+        private CombatSystem combatSystem;
+        private LevelThemeApplier themeApplier;
+
+        // UI Panels
+        private MainMenuPanel mainMenuPanel;
+        private HUDController hudController;
+        private PauseMenu pauseMenu;
+        private ResultPanel resultPanel;
+        private SkillSelectPanel skillSelectPanel;
+
+        // Active players
+        private List<PlayerEntity> activePlayers = new List<PlayerEntity>();
 
         private void Awake()
         {
@@ -43,6 +58,20 @@ namespace FitRogue.Core
             Instance = this;
             DontDestroyOnLoad(gameObject);
             LoadPlayerPrefs();
+        }
+
+        private void Start()
+        {
+            FindUIPanels();
+        }
+
+        private void FindUIPanels()
+        {
+            mainMenuPanel = FindObjectOfType<MainMenuPanel>();
+            hudController = FindObjectOfType<HUDController>();
+            pauseMenu = FindObjectOfType<PauseMenu>();
+            resultPanel = FindObjectOfType<ResultPanel>();
+            skillSelectPanel = FindObjectOfType<SkillSelectPanel>();
         }
 
         private void LoadPlayerPrefs()
@@ -57,7 +86,60 @@ namespace FitRogue.Core
             var oldState = currentState;
             currentState = newState;
             Debug.Log($"[GameManager] State: {oldState} -> {newState}");
+            UpdateUIPanels(newState);
             OnStateChanged?.Invoke(oldState, newState);
+        }
+
+        private void UpdateUIPanels(GameState state)
+        {
+            // Hide all panels
+            if (mainMenuPanel != null) mainMenuPanel.Hide();
+            if (hudController != null) hudController.Hide();
+            if (pauseMenu != null) pauseMenu.Hide();
+            if (resultPanel != null) resultPanel.Hide();
+            if (skillSelectPanel != null) skillSelectPanel.Hide();
+
+            switch (state)
+            {
+                case GameState.Menu:
+                    if (mainMenuPanel != null) mainMenuPanel.Show();
+                    break;
+
+                case GameState.ModeSelect:
+                    // Auto-start single player mode
+                    StartGame(GameMode.SinglePlayer);
+                    break;
+
+                case GameState.Playing:
+                case GameState.Boss:
+                    if (hudController != null) hudController.Show();
+                    break;
+
+                case GameState.WaveRest:
+                    if (hudController != null) hudController.Show();
+                    break;
+
+                case GameState.Paused:
+                    if (hudController != null) hudController.Show();
+                    if (pauseMenu != null) pauseMenu.Show();
+                    break;
+
+                case GameState.GameOver:
+                    if (resultPanel != null)
+                    {
+                        var snapshot = combatSystem?.GetSnapshot();
+                        resultPanel.Show(snapshot, false);
+                    }
+                    break;
+
+                case GameState.Result:
+                    if (resultPanel != null)
+                    {
+                        var snapshot = combatSystem?.GetSnapshot();
+                        resultPanel.Show(snapshot, true);
+                    }
+                    break;
+            }
         }
 
         public void SetGameMode(GameMode mode)
@@ -92,15 +174,64 @@ namespace FitRogue.Core
             gameMode = mode;
             InitializeSubManagers();
 
-            // 生成技能池
+            // Generate skill pool
             var poolGen = new SkillPoolGenerator();
             currentSkillPool = poolGen.Generate(playerInjuries);
 
-            // 生成玩家
+            // Spawn players
             playerSpawner.SpawnPlayers(mode);
 
-            // 加载第一关
+            // Wire up player events
+            WirePlayerEvents();
+
+            // Load first level
             StartLevel(0);
+        }
+
+        private void WirePlayerEvents()
+        {
+            activePlayers.Clear();
+            var players = FindObjectsOfType<PlayerEntity>();
+            foreach (var player in players)
+            {
+                activePlayers.Add(player);
+                player.OnDeath += HandlePlayerDeath;
+                player.OnDamageTaken += HandlePlayerDamageTaken;
+
+                var controller = player.GetComponent<PlayerController>();
+                if (controller != null)
+                {
+                    controller.OnSkillActivated += HandleSkillActivated;
+                }
+            }
+
+            // Initialize HUD with players
+            if (hudController != null)
+            {
+                hudController.Initialize(players);
+            }
+        }
+
+        private void HandleSkillActivated(PlayerController player, int skillIndex)
+        {
+            if (combatSystem != null)
+            {
+                combatSystem.ExecuteSkill(player, skillIndex);
+            }
+        }
+
+        private void HandlePlayerDeath(PlayerEntity player)
+        {
+            Debug.Log($"[GameManager] Player {player.playerIndex} died!");
+            SetState(GameState.GameOver);
+        }
+
+        private void HandlePlayerDamageTaken(PlayerEntity player, float amount)
+        {
+            if (combatSystem != null)
+            {
+                combatSystem.RecordDamageTaken(amount);
+            }
         }
 
         private void InitializeSubManagers()
@@ -136,10 +267,21 @@ namespace FitRogue.Core
             cardSelectionManager = cardObj.AddComponent<CardSelectionManager>();
             cardSelectionManager.OnSelectionComplete += HandleCardSelectionComplete;
 
+            // Combat System
+            var combatObj = new GameObject("[CombatSystem]");
+            combatObj.transform.SetParent(transform);
+            combatSystem = combatObj.AddComponent<CombatSystem>();
+            combatSystem.Initialize(new RunTracker());
+
             // Skill Executor
             var executorObj = new GameObject("[SkillExecutor]");
             executorObj.transform.SetParent(transform);
             executorObj.AddComponent<Skills.SkillExecutor>();
+
+            // Level Theme Applier
+            var themeObj = new GameObject("[LevelThemeApplier]");
+            themeObj.transform.SetParent(transform);
+            themeApplier = themeObj.AddComponent<LevelThemeApplier>();
         }
 
         private void StartLevel(int index)
@@ -154,10 +296,17 @@ namespace FitRogue.Core
             Debug.Log($"[GameManager] Level loaded: {level.name}");
             SetState(GameState.LevelTransition);
 
-            // 生成地图
+            // Apply level theme
+            if (themeApplier != null)
+            {
+                var theme = LevelTheme.FromLevelDefinition(level);
+                themeApplier.Apply(theme);
+            }
+
+            // Generate tilemap
             tilemapGenerator.GenerateLevel(level);
 
-            // 开始第一波
+            // Start first wave
             waveManager.StartLevel(currentLevelIndex);
             SetState(GameState.Playing);
         }
@@ -173,7 +322,7 @@ namespace FitRogue.Core
             Debug.Log("[GameManager] Wave break - showing card selection");
             SetState(GameState.WaveRest);
 
-            // 获取玩家技能用于选卡
+            // Get player skills for card selection
             var players = FindObjectsOfType<PlayerEntity>();
             if (players.Length > 0)
             {
@@ -193,7 +342,7 @@ namespace FitRogue.Core
             Debug.Log("[GameManager] Level complete!");
             SetState(GameState.LevelComplete);
 
-            // 延迟后进入下一关
+            // Proceed to next level
             currentLevelIndex++;
             if (currentLevelIndex >= ConfigManager.Instance.Levels.levels.Count)
             {

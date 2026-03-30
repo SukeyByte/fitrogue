@@ -12,7 +12,8 @@ namespace FitRogue.Player
         public void SpawnPlayers(GameMode mode)
         {
             dynamicCamera = FindObjectOfType<DynamicCamera>();
-            dynamicCamera.ClearTargets();
+            if (dynamicCamera != null)
+                dynamicCamera.ClearTargets();
 
             int count = mode == GameMode.SinglePlayer ? 1 : 2;
             float spacing = 2f;
@@ -46,7 +47,8 @@ namespace FitRogue.Player
                     });
                 }
 
-                dynamicCamera.AddTarget(playerObj.transform);
+                if (dynamicCamera != null)
+                    dynamicCamera.AddTarget(playerObj.transform);
             }
         }
 

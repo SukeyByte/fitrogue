@@ -23,6 +23,7 @@ namespace FitRogue.Editor
             camera.backgroundColor = new Color(0.1f, 0.1f, 0.15f);
             cameraObj.tag = "MainCamera";
             cameraObj.transform.position = new Vector3(0, 0, -10);
+            cameraObj.AddComponent<FitRogue.Camera.DynamicCamera>();
 
             // Canvas
             var canvasObj = new GameObject("Canvas");
@@ -44,6 +45,13 @@ namespace FitRogue.Editor
             var gameObj = new GameObject("[GameManager]");
             gameObj.AddComponent<FitRogue.Core.GameManager>();
 
+            // UI Panels (children of Canvas)
+            CreateUIPanel<FitRogue.UI.MainMenuPanel>("MainMenuPanel", canvasObj.transform);
+            CreateUIPanel<FitRogue.UI.HUDController>("HUDController", canvasObj.transform);
+            CreateUIPanel<FitRogue.UI.PauseMenu>("PauseMenu", canvasObj.transform);
+            CreateUIPanel<FitRogue.UI.ResultPanel>("ResultPanel", canvasObj.transform);
+            CreateUIPanel<FitRogue.UI.SkillSelectPanel>("SkillSelectPanel", canvasObj.transform);
+
             // Player Container
             new GameObject("Players");
 
@@ -53,12 +61,15 @@ namespace FitRogue.Editor
             // Effect Container
             new GameObject("Effects");
 
-            // UI Containers
-            new GameObject("HUD");
-            new GameObject("CameraWindows");
-
             EditorSceneManager.SaveScene(scene, "Assets/Scenes/Main.unity");
             Debug.Log("[SceneBootstrap] Scene created successfully at Assets/Scenes/Main.unity");
+        }
+
+        private static void CreateUIPanel<T>(string name, Transform parent) where T : Component
+        {
+            var obj = new GameObject(name);
+            obj.transform.SetParent(parent);
+            obj.AddComponent<T>();
         }
     }
 }

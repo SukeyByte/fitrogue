@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using System.Collections.Generic;
 using FitRogue.Core;
 using FitRogue.Player;
@@ -8,11 +9,11 @@ namespace FitRogue.UI
 {
     public class HUDController : MonoBehaviour
     {
-        private TextMesh hpText;
-        private TextMesh waveText;
-        private TextMesh levelText;
-        private TextMesh scoreText;
-        private List<TextMesh> skillTexts = new List<TextMesh>();
+        private Text hpText;
+        private Text waveText;
+        private Text levelText;
+        private Text scoreText;
+        private List<Text> skillTexts = new List<Text>();
         private PlayerEntity[] players;
 
         private GameObject hudRoot;
@@ -25,34 +26,54 @@ namespace FitRogue.UI
 
         private void CreateHUD()
         {
-            hudRoot = new GameObject("HUD");
-            hudRoot.transform.SetParent(transform);
+            hudRoot = UIBuilder.CreatePanel("HUD", transform, new Color(0, 0, 0, 0));
 
-            // HP Text (top-left)
-            hpText = CreateTextElement("HPText", new Vector3(-8, 4.5f, 0), 16, Color.green);
+            // HP bar area - top left
+            UIBuilder.CreatePanelAnchored("HPBg", hudRoot.transform,
+                new Vector2(0, 0.88f), new Vector2(0.35f, 0.97f),
+                new Vector2(10, 0), new Vector2(0, 0),
+                new Color(0.05f, 0.05f, 0.08f, 0.7f));
 
-            // Wave Text (bottom-left)
-            waveText = CreateTextElement("WaveText", new Vector3(-8, -4.5f, 0), 14, Color.white);
+            var hpObj = UIBuilder.CreateTextAnchored("HPText", hudRoot.transform,
+                "HP 100%", 20, Color.green,
+                new Vector2(0, 0.88f), new Vector2(0.35f, 0.97f),
+                new Vector2(16, 0), new Vector2(6, 0),
+                TextAnchor.MiddleLeft, FontStyle.Bold);
 
-            // Level Text (top-right)
-            levelText = CreateTextElement("LevelText", new Vector3(8, 4.5f, 0), 14, Color.white);
-            levelText.alignment = TextAlignment.Right;
+            hpText = hpObj.GetComponent<Text>();
 
-            // Score Text (bottom-right)
-            scoreText = CreateTextElement("ScoreText", new Vector3(8, -4.5f, 0), 14, Color.yellow);
-            scoreText.alignment = TextAlignment.Right;
-        }
+            // Wave/Level - top center
+            var waveObj = UIBuilder.CreateTextAnchored("WaveText", hudRoot.transform,
+                "Wave 1", 16, UIBuilder.TextDim,
+                new Vector2(0.35f, 0.88f), new Vector2(0.65f, 0.97f),
+                Vector2.zero, Vector2.zero,
+                TextAnchor.MiddleCenter);
 
-        private TextMesh CreateTextElement(string name, Vector3 position, int fontSize, Color color)
-        {
-            var obj = new GameObject(name);
-            obj.transform.SetParent(hudRoot.transform);
-            obj.transform.localPosition = position;
-            var tm = obj.AddComponent<TextMesh>();
-            tm.fontSize = fontSize;
-            tm.color = color;
-            tm.anchor = TextAnchor.MiddleCenter;
-            return tm;
+            waveText = waveObj.GetComponent<Text>();
+
+            // Level name - top right
+            var levelObj = UIBuilder.CreateTextAnchored("LevelText", hudRoot.transform,
+                "", 16, UIBuilder.Accent,
+                new Vector2(0.65f, 0.88f), new Vector2(1f, 0.97f),
+                new Vector2(0, 0), new Vector2(-10, 0),
+                TextAnchor.MiddleRight);
+
+            levelText = levelObj.GetComponent<Text>();
+
+            // Score - top right below level
+            var scoreObj = UIBuilder.CreateTextAnchored("ScoreText", hudRoot.transform,
+                "Score: 0", 14, UIBuilder.Gold,
+                new Vector2(0.75f, 0.8f), new Vector2(1f, 0.88f),
+                new Vector2(0, 0), new Vector2(-10, 0),
+                TextAnchor.MiddleRight);
+
+            scoreText = scoreObj.GetComponent<Text>();
+
+            // Skill bar background - bottom center
+            UIBuilder.CreatePanelAnchored("SkillBarBg", hudRoot.transform,
+                new Vector2(0.1f, 0.01f), new Vector2(0.9f, 0.1f),
+                Vector2.zero, Vector2.zero,
+                new Color(0.05f, 0.05f, 0.08f, 0.7f));
         }
 
         public void Initialize(PlayerEntity[] playerEntities)
@@ -62,7 +83,6 @@ namespace FitRogue.UI
 
         public void UpdateSkillBar(SkillBar skillBar)
         {
-            // Clean up old skill texts
             foreach (var st in skillTexts)
             {
                 if (st != null) Destroy(st.gameObject);
@@ -77,19 +97,20 @@ namespace FitRogue.UI
                 var def = skill.Definition;
                 if (def == null) continue;
 
-                var skillObj = new GameObject($"Skill_{i}");
-                skillObj.transform.SetParent(hudRoot.transform);
-                float x = -3f + i * 2f;
-                skillObj.transform.localPosition = new Vector3(x, -3f, 0);
+                float slotWidth = 0.8f / Mathf.Max(skillBar.Count, 1);
+                float xStart = 0.1f + i * slotWidth;
 
-                var tm = skillObj.AddComponent<TextMesh>();
-                tm.fontSize = 12;
-                tm.color = skill.currentCooldown > 0 ? Color.gray : Color.white;
-                tm.anchor = TextAnchor.MiddleCenter;
+                var skillObj = UIBuilder.CreateTextAnchored($"Skill_{i}", hudRoot.transform,
+                    "", 13, Color.white,
+                    new Vector2(xStart, 0.01f), new Vector2(xStart + slotWidth, 0.1f),
+                    new Vector2(4, 2), new Vector2(-4, -2),
+                    TextAnchor.MiddleCenter);
 
+                var uiText = skillObj.GetComponent<Text>();
                 string cdText = skill.currentCooldown > 0 ? $" {skill.currentCooldown:F1}s" : " Ready";
-                tm.text = $"{def.name}{cdText}";
-                skillTexts.Add(tm);
+                uiText.text = $"[{i + 1}] {def.name}{cdText}";
+                uiText.color = skill.currentCooldown > 0 ? UIBuilder.TextDim : UIBuilder.TextWhite;
+                skillTexts.Add(uiText);
             }
         }
 
