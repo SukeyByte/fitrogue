@@ -63,13 +63,13 @@ namespace FitRogue.UI
                 TextAnchor.MiddleCenter, FontStyle.Italic);
 
             // Menu buttons
-            CreateMenuButton("BtnStart", "1  Start Game", 0.42f);
-            CreateMenuButton("BtnDaily", "2  Daily Recommendation", 0.33f);
-            CreateMenuButton("BtnRecords", "3  Training Records", 0.24f);
-            CreateMenuButton("BtnSettings", "4  Settings", 0.15f);
+            CreateMenuButton("BtnStart", "1  Start Game", 0.42f, OnStartGameClicked);
+            CreateMenuButton("BtnDaily", "2  Daily Recommendation", 0.33f, OnDailyClicked);
+            CreateMenuButton("BtnRecords", "3  Training Records", 0.24f, OnRecordsClicked);
+            CreateMenuButton("BtnSettings", "4  Settings", 0.15f, OnSettingsClicked);
         }
 
-        private void CreateMenuButton(string name, string text, float center)
+        private void CreateMenuButton(string name, string text, float center, UnityEngine.Events.UnityAction onClick)
         {
             var btnObj = new GameObject(name);
             btnObj.transform.SetParent(panelRoot.transform, false);
@@ -84,6 +84,7 @@ namespace FitRogue.UI
             bg.color = UIBuilder.ButtonBg;
 
             var button = btnObj.AddComponent<Button>();
+            button.onClick.AddListener(onClick);
             var colors = button.colors;
             colors.normalColor = Color.white;
             colors.highlightedColor = new Color(1.2f, 1.2f, 1.2f);

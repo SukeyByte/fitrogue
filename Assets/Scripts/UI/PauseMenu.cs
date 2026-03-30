@@ -41,12 +41,12 @@ namespace FitRogue.UI
                 TextAnchor.MiddleCenter, FontStyle.Bold);
 
             // Buttons
-            CreateMenuButton("Resume", "1  Resume", 0.5f);
-            CreateMenuButton("Restart", "2  Restart", 0.38f);
-            CreateMenuButton("Quit", "3  Main Menu", 0.26f);
+            CreateMenuButton("Resume", "1  Resume", 0.5f, () => { Hide(); GameManager.Instance.SetState(GameState.Playing); });
+            CreateMenuButton("Restart", "2  Restart", 0.38f, () => { Hide(); GameManager.Instance.StartNewGame(); });
+            CreateMenuButton("Quit", "3  Main Menu", 0.26f, () => { Hide(); GameManager.Instance.SetState(GameState.Menu); });
         }
 
-        private void CreateMenuButton(string name, string text, float center)
+        private void CreateMenuButton(string name, string text, float center, UnityEngine.Events.UnityAction onClick)
         {
             var btnObj = new GameObject(name);
             btnObj.transform.SetParent(panelRoot.transform, false);
@@ -61,6 +61,7 @@ namespace FitRogue.UI
             bg.color = UIBuilder.ButtonBg;
 
             var button = btnObj.AddComponent<Button>();
+            button.onClick.AddListener(onClick);
             var colors = button.colors;
             colors.normalColor = Color.white;
             colors.highlightedColor = new Color(1.2f, 1.2f, 1.2f);

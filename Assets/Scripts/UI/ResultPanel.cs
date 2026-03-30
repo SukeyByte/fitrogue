@@ -58,17 +58,46 @@ namespace FitRogue.UI
             statsText = statsObj.GetComponent<Text>();
 
             // Buttons
-            UIBuilder.CreateTextAnchored("BtnRetry", panelRoot.transform,
-                "1  Play Again", 22, UIBuilder.TextWhite,
-                new Vector2(0, 0.06f), new Vector2(1, 0.16f),
-                Vector2.zero, Vector2.zero,
-                TextAnchor.MiddleCenter, FontStyle.Normal);
+            CreateButton("BtnRetry", "1  Play Again", 0.11f, () => { Hide(); GameManager.Instance.StartNewGame(); });
+            CreateButton("BtnMenu", "2  Main Menu", 0.01f, () => { Hide(); GameManager.Instance.SetState(GameState.Menu); });
+        }
 
-            UIBuilder.CreateTextAnchored("BtnMenu", panelRoot.transform,
-                "2  Main Menu", 22, UIBuilder.TextDim,
-                new Vector2(0, -0.04f), new Vector2(1, 0.06f),
-                Vector2.zero, Vector2.zero,
-                TextAnchor.MiddleCenter, FontStyle.Normal);
+        private void CreateButton(string name, string text, float bottom, UnityEngine.Events.UnityAction onClick)
+        {
+            var btnObj = new GameObject(name);
+            btnObj.transform.SetParent(panelRoot.transform, false);
+
+            var rect = btnObj.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.3f, bottom);
+            rect.anchorMax = new Vector2(0.7f, bottom + 0.07f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+
+            var bg = btnObj.AddComponent<Image>();
+            bg.color = UIBuilder.ButtonBg;
+
+            var button = btnObj.AddComponent<Button>();
+            button.onClick.AddListener(onClick);
+            var colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.2f, 1.2f, 1.2f);
+            button.colors = colors;
+
+            var textObj = new GameObject("Text");
+            textObj.transform.SetParent(btnObj.transform, false);
+
+            var textRect = textObj.AddComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+
+            var uiText = textObj.AddComponent<Text>();
+            uiText.text = text;
+            uiText.font = UIBuilder.GetFont();
+            uiText.fontSize = 22;
+            uiText.color = UIBuilder.TextWhite;
+            uiText.alignment = TextAnchor.MiddleCenter;
         }
 
         public void Show(RunSnapshot snapshot, bool isVictory)
